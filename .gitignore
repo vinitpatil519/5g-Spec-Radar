@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.env
+# 3GPP text is copyrighted: never commit it
+data/
+.claude/settings.local.json
