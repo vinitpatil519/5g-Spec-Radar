@@ -1,0 +1,29 @@
+1. Cover sheets against the database
+   CR 5559  242 changes  ok
+   CR 5611    1 changes  ok
+   CR 1818    1 changes  ok
+   CR 5331    4 changes  ok
+   CR 5762    4 changes  ok
+   CR 5723    5 changes  ok
+   CR 5594    4 changes  ok
+   CR 5386   60 changes  ok
+   CR 5709    1 changes  ok
+   CR 5504   23 changes  ok
+   CR 5845    6 changes  ok
+   CR 5286    2 changes  ok
+   CR 5750    7 changes  ok
+   CR 5199    9 changes  ok
+   CR 5364    2 changes  ok
+   CR 2616    1 changes  ok
+   CR 5908    5 changes  ok
+   CR 5326   55 changes  ok
+   CR 5787    3 changes  ok
+   CR 5876    2 changes  ok
+   20 of 20 agree in every field
+
+2. Old text against the version it starts from
+   Final test   46 change requests,   108 changes: 99.1% in the named clause, 99.1% somewhere in the version
+   Others      215 change requests,  1751 changes: 97.3% in the named clause, 99.6% somewhere in the version
+
+3. Leak guard on real data
+   0 of 261 corrections are visible to a run on the version they fix

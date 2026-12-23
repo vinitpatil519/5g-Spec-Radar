@@ -132,7 +132,7 @@ def read_changes(document: Any, start: int) -> list[Change]:
                 squash(paragraph_text(paragraph, "old")),
                 squash(paragraph_text(paragraph, "new")),
             )
-            if heading_level(style) and (new or old):
+            if heading_level(style, new or old) is not None and (new or old):
                 number, title = split_heading(new or old, None)
                 if number[0].isdigit() or re.match(r"(Annex )?[A-Z](\.|$)", number):
                     clause = parent = number

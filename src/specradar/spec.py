@@ -4,6 +4,7 @@ Usage: python -m specradar.spec j00 j40 j50
 """
 
 import csv
+import gc
 import io
 import json
 import os
@@ -27,6 +28,7 @@ _MARKER = re.compile(r"\s*(\d)>\s*")
 _PART = r"\d+(?:[a-z]+\d*)?"  # one step of a clause number: "13", "12a" or "13b1"
 NUMBER = rf"{_PART}(?:\.{_PART})+"
 _NUMBERED = re.compile(rf"({_PART}(?:\.{_PART})*|[A-Z](?:\.{_PART})+)\s+(\S.*)", re.DOTALL)
+_LOST_HEADING = re.compile(rf"(?:({NUMBER}|[A-Z](?:\.{_PART})+)\t\S.*|–\t\S+)")
 _VERSION_DIGITS = "0123456789abcdefghijklmnopqrstuvwxyz"
 
 
@@ -98,16 +100,22 @@ def style_of(paragraph: Any, names: dict[str | None, str]) -> str:
     return names.get(None if found is None else found.get(qn("w:val")), "Normal")
 
 
-def heading_level(style: str) -> int | None:
-    match = re.fullmatch(r"(?:Heading |H)(\d)", style)
-    return int(match[1]) if match else None
+def heading_level(style: str, text: str) -> int | None:
+    """Level of a heading, or None. 0 means: a heading without a number that lost its style."""
+    if match := re.fullmatch(r"(?:Heading |H)(\d)", style):
+        return int(match[1])
+    # Older versions print some headings in the style "Normal". Word then leaves them out of the
+    # contents too, so only the form "5.8.13<tab>Title" still shows what they are.
+    if style == "Normal" and (match := _LOST_HEADING.fullmatch(text.strip())):
+        return match[1].count(".") + 1 if match[1] else 0
+    return None
 
 
 def make_line(style: str, text: str) -> Line | None:
     """The printed "2>" marker wins over the Word style: it is what a reader of the spec sees."""
     if not text.strip():
         return None
-    if style == "PL":
+    if style == "PL" or style.startswith("Style PL"):
         return Line("asn1", 0, text.rstrip())
     indent = re.fullmatch(r"B(\d)", style)
     marker = _MARKER.match(text)
@@ -115,7 +123,8 @@ def make_line(style: str, text: str) -> Line | None:
     if marker or indent:
         depth = int(marker[1]) if marker else int(indent[1])  # type: ignore[index]
         return Line("rule", depth, clean)
-    return Line("note" if style in ("NO", "Editor's Note") else "text", 0, clean)
+    is_note = style in ("NO", "Editor's Note") or clean.startswith("NOTE")
+    return Line("note" if is_note else "text", 0, clean)
 
 
 def table_lines(table: Any, side: Side = "new") -> Iterator[Line]:
@@ -130,7 +139,6 @@ def table_lines(table: Any, side: Side = "new") -> Iterator[Line]:
 
 def parse(document: Any, version: str) -> list[Clause]:
     names = style_names(document)
-    listed = contents_entries(document)
     seen: dict[str, int] = {}
     clauses: list[Clause] = []
     open_clauses: list[tuple[int, Clause]] = []  # the current clause and its ancestors
@@ -142,10 +150,7 @@ def parse(document: Any, version: str) -> list[Clause]:
         if block.tag != qn("w:p"):
             continue
         style, text = style_of(block, names), paragraph_text(block)
-        level = heading_level(style)
-        if level is None and not style.lower().startswith("toc "):
-            # Some headings lost their Word style; the document's own contents still lists them.
-            level = listed.get(re.sub(r"\s+", " ", text).strip())
+        level = heading_level(style, text)
         if level is None or not text.strip():
             line = make_line(style, text)
             if line and clauses:  # text before the first heading is the cover and the contents
@@ -153,6 +158,9 @@ def parse(document: Any, version: str) -> list[Clause]:
             continue
         # Annexes use "Heading 8" but sit at the top level.
         level = 1 if text.startswith("Annex") else level
+        if level == 0:  # same level as the unnumbered heading before it, or one below its parent
+            above, clause = open_clauses[-1]
+            level = above if "/" in clause.number else above + 1
         while open_clauses and open_clauses[-1][0] >= level:
             open_clauses.pop()
         parent = open_clauses[-1][1].number if open_clauses else None
@@ -177,15 +185,14 @@ def split_heading(text: str, parent: str | None) -> tuple[str, str]:
     return f"{parent}/{name}" if parent else name, name
 
 
-def contents_entries(document: Any) -> dict[str, int]:
-    """Headings in the document's own table of contents, without page numbers, and their level."""
+def contents_entries(document: Any) -> set[str]:
+    """Headings in the document's own table of contents. Only for checking: parse() ignores them."""
     names = style_names(document)
-    entries = {}
-    for paragraph in document.element.body.iterfind(qn("w:p")):
-        if match := re.fullmatch(r"toc (\d)", style_of(paragraph, names).lower()):
-            title = paragraph_text(paragraph).rsplit("\t", 1)[0]
-            entries[re.sub(r"\s+", " ", title).strip()] = int(match[1])
-    return entries
+    return {
+        re.sub(r"\s+", " ", paragraph_text(paragraph).rsplit("\t", 1)[0]).strip()
+        for paragraph in document.element.body.iterfind(qn("w:p"))
+        if style_of(paragraph, names).lower().startswith("toc ")
+    }
 
 
 def open_docx(code: str) -> tuple[Any, str]:
@@ -252,8 +259,10 @@ def main() -> None:
             f"  repeated numbers in the source: {[c.number for c in clauses if '(2)' in c.number]}"
         )
         listed = contents_entries(document)
-        missing = sorted(listed.keys() - {c.heading for c in clauses})
+        missing = sorted(listed - {c.heading for c in clauses})
         print(f"  contents entries: {len(listed)}, not found among clauses: {missing or 'none'}")
+        del document
+        gc.collect()  # a Word document is a reference cycle of over 100 MB
 
 
 if __name__ == "__main__":
