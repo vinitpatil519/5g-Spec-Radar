@@ -1,0 +1,43 @@
+@prefix sr: <https://specradar.example/ontology#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# Section 8: the owner writes one more rule of their own here.
+
+sr:ChangeRequestShape a sh:NodeShape ;
+    sh:targetClass sr:ChangeRequest ;
+    sh:property [
+        sh:path sr:affectsClause ; sh:minCount 1 ; sh:class sr:Clause ;
+        sh:message "An approved change request must affect at least one clause that exists." ] ;
+    sh:property [
+        sh:path sr:appliedIn ; sh:minCount 1 ; sh:maxCount 1 ; sh:class sr:Version ;
+        sh:message "A change request is applied in exactly one version." ] .
+
+sr:ClauseShape a sh:NodeShape ;
+    sh:targetClass sr:Clause ;
+    sh:property [ sh:path sr:number ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+    sh:property [ sh:path sr:inVersion ; sh:minCount 1 ; sh:maxCount 1 ; sh:class sr:Version ] ;
+    sh:property [
+        sh:path sr:partOf ; sh:maxCount 1 ; sh:class sr:Clause ;
+        sh:message "A clause has at most one parent, and the parent must exist." ] ;
+    sh:property [
+        sh:path sr:refersTo ; sh:or ( [ sh:class sr:Clause ] [ sh:class sr:Message ] ) ;
+        sh:message "A reference must lead to a clause or message that exists." ] .
+
+sr:TimerShape a sh:NodeShape ;
+    sh:targetClass sr:Timer ;
+    sh:property [
+        sh:path [ sh:inversePath sr:startsTimer ] ; sh:minCount 1 ; sh:severity sh:Warning ;
+        sh:message "No procedure clause was seen starting this timer." ] .
+
+sr:FindingShape a sh:NodeShape ;
+    sh:targetClass sr:Finding ;
+    sh:property [ sh:path sr:about ; sh:minCount 1 ; sh:maxCount 1 ; sh:class sr:Clause ] ;
+    sh:property [ sh:path sr:label ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:in ( "fixed_later" "still_open" "false_alarm" ) ] ;
+    sh:xone (
+        [ sh:property [ sh:path sr:label ; sh:hasValue "fixed_later" ] ;
+          sh:property [ sh:path sr:fixedBy ; sh:minCount 1 ; sh:class sr:ChangeRequest ] ]
+        [ sh:property [ sh:path sr:label ; sh:in ( "still_open" "false_alarm" ) ] ;
+          sh:property [ sh:path sr:fixedBy ; sh:maxCount 0 ] ] ) ;
+    sh:message "A finding is fixed_later exactly when a change request fixed it." .

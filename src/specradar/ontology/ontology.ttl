@@ -1,0 +1,25 @@
+@prefix sr: <https://specradar.example/ontology#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+sr:Specification a owl:Class ; rdfs:comment "A technical specification, such as TS 38.331." .
+sr:Version a owl:Class ; rdfs:comment "One published version of a specification." .
+sr:Clause a owl:Class ; rdfs:comment "One clause as it stands in one version." .
+sr:Procedure a owl:Class ; rdfs:subClassOf sr:Clause ; rdfs:comment "A clause that heads one procedure, such as 5.3.7." .
+sr:Message a owl:Class ; rdfs:comment "A message defined in clause 6.2.2." .
+sr:Timer a owl:Class ; rdfs:comment "A timer named in procedure text, such as T304." .
+sr:ChangeRequest a owl:Class ; rdfs:comment "An approved change to a specification." .
+sr:Finding a owl:Class ; rdfs:comment "A possible gap or fork reported by SpecRadar." .
+
+sr:partOf a owl:ObjectProperty ; rdfs:comment "Clause to its parent clause, or version to its specification." .
+sr:inVersion a owl:ObjectProperty ; rdfs:domain sr:Clause ; rdfs:range sr:Version .
+sr:changedSince a owl:ObjectProperty ; rdfs:domain sr:Clause ; rdfs:range sr:Version ;
+    rdfs:comment "The text differs from the same clause in this earlier version, or is new since then." .
+sr:refersTo a owl:ObjectProperty ; rdfs:domain sr:Clause ; rdfs:comment "Clause to a clause or message it names." .
+sr:startsTimer a owl:ObjectProperty ; rdfs:domain sr:Clause ; rdfs:range sr:Timer .
+sr:stopsTimer a owl:ObjectProperty ; rdfs:domain sr:Clause ; rdfs:range sr:Timer .
+sr:handlesExpiry a owl:ObjectProperty ; rdfs:domain sr:Clause ; rdfs:range sr:Timer .
+sr:affectsClause a owl:ObjectProperty ; rdfs:domain sr:ChangeRequest ; rdfs:range sr:Clause .
+sr:appliedIn a owl:ObjectProperty ; rdfs:domain sr:ChangeRequest ; rdfs:range sr:Version .
+sr:about a owl:ObjectProperty ; rdfs:domain sr:Finding ; rdfs:range sr:Clause .
+sr:fixedBy a owl:ObjectProperty ; rdfs:domain sr:Finding ; rdfs:range sr:ChangeRequest .

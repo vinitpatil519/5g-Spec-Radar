@@ -1,0 +1,15 @@
+# Which clauses start a timer without saying what happens when it expires,
+# and where is the expiry handled instead?
+PREFIX sr: <https://specradar.example/ontology#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+SELECT ?timer ?clause (GROUP_CONCAT(DISTINCT ?handler; separator=", ") AS ?handledIn)
+WHERE {
+  ?c a sr:Clause ; sr:startsTimer ?t ; sr:number ?clause ; sr:inVersion ?v .
+  ?v rdfs:label "19.5.0" .
+  ?t rdfs:label ?timer .
+  FILTER NOT EXISTS { ?c sr:handlesExpiry ?t }
+  OPTIONAL { ?h sr:handlesExpiry ?t ; sr:inVersion ?v ; sr:number ?found }
+  BIND(COALESCE(?found, "nowhere") AS ?handler)
+}
+GROUP BY ?timer ?clause
+ORDER BY ?timer ?clause

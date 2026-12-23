@@ -1,0 +1,10 @@
+# Which procedure clauses changed most often in the last four versions?
+PREFIX sr: <https://specradar.example/ontology#>
+SELECT ?number (COUNT(?earlier) AS ?changes) (SAMPLE(?name) AS ?title)
+WHERE {
+  ?clause a sr:Clause ; sr:number ?number ; sr:title ?name ; sr:changedSince ?earlier .
+  FILTER STRSTARTS(?number, "5.")
+}
+GROUP BY ?number
+ORDER BY DESC(?changes) ?number
+LIMIT 20

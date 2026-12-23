@@ -1,0 +1,41 @@
+kind,question,clauses
+plain,What does the phone do when a handover does not finish in time?,5.3.5.8.3
+plain,How does the phone pick a new cell after it loses its connection?,5.3.7.3;5.3.7.2
+plain,What happens if no suitable cell is found before the re-establishment search time runs out?,5.3.7.6
+plain,The network never answers the re-establishment request. What now?,5.3.7.7
+plain,Which events make the phone begin connection re-establishment?,5.3.7.2
+plain,When does the phone decide that its radio link has failed?,5.3.10.3;5.3.10.1
+plain,What cancels a suspected radio problem before it becomes a failure?,5.3.10.2
+plain,What information is logged about a dropped connection?,5.3.10.5
+plain,What must the phone do if it cannot apply the new configuration it was sent?,5.3.5.8.2
+plain,How does the phone watch several prepared target cells and choose when to move?,5.3.5.13.4
+plain,What happens at the moment a prepared conditional handover is carried out?,5.3.5.13.5
+plain,How is a stored conditional handover candidate deleted?,5.3.5.13.2
+plain,How are encryption keys changed during a connection?,5.3.5.7
+plain,What does the phone do with everything it had when full configuration is signalled?,5.3.5.11
+plain,How does the phone carry out a fast lower layer cell switch?,5.3.5.18.6
+plain,What does the phone reset or keep when it drops into idle?,5.3.11
+plain,How does a paused connection get started again after the network accepts it?,5.3.13.4
+plain,What if the attempt to resume a paused connection fails?,5.3.13.5;5.3.13.11
+plain,How does the phone check whether it is allowed to access a busy cell?,5.3.14.5
+plain,What does the phone do when the network refuses a setup request?,5.3.15.2;5.3.3.5
+plain,Moving to a 4G cell went wrong. How does the phone recover?,5.4.3.5
+plain,How are raw signal measurements smoothed over time?,5.5.3.2
+plain,When is a report triggered because a neighbour is stronger than the serving cell by a margin?,5.5.4.4
+plain,What does the phone do if the basic broadcast information of a cell cannot be read?,5.2.2.5
+plain,How does the phone move to another satellite covering the same area?,5.7.19
+identifier,T304 expiry,5.3.5.8.3
+identifier,T311 expiry,5.3.7.6
+identifier,T316 expiry,5.7.3b.5
+identifier,setting the contents of RRCReestablishmentRequest,5.3.7.4
+identifier,UE receives RRCReestablishment,5.3.7.5
+identifier,reconfigurationWithSync start timer T304 for the SpCell,5.3.5.5.2
+identifier,VarConditionalReconfig add or modify condReconfigId entry,5.3.5.13.3
+identifier,SCGFailureInformation message contents failureType,5.7.3.5;5.7.3.3
+identifier,MCGFailureInformation transmission T316,5.7.3b.4
+identifier,VarRLF-Report rlf-Cause,5.3.10.4;5.3.10.5
+identifier,successHO-Config thresholdPercentageT304,5.7.10.6
+identifier,rlf-TimersAndConstants received,5.3.5.5.6
+identifier,mrdc-SecondaryCellGroupConfig release,5.3.5.10;5.3.5.3
+identifier,overheatingAssistance IE contents,5.7.4.3a
+identifier,sk-Counter conditional PSCell change,5.3.5.13.8;5.3.5.13.7

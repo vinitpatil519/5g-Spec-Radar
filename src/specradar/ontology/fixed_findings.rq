@@ -1,0 +1,9 @@
+# Which findings were fixed by a change request, and in which version?
+PREFIX sr: <https://specradar.example/ontology#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+SELECT ?finding ?number ?request ?version
+WHERE {
+  ?f a sr:Finding ; rdfs:label ?finding ; sr:about/sr:number ?number ; sr:fixedBy ?cr .
+  ?cr rdfs:label ?request ; sr:appliedIn/rdfs:label ?version .
+}
+ORDER BY ?version ?number
