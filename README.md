@@ -31,6 +31,8 @@ This needs [uv](https://docs.astral.sh/uv/), but no API key and no account. It r
 
 `check` prints `file:line: message` like a compiler and returns 1 if it finds something, so it can stop a build.
 
+For `hunt`, put `ANTHROPIC_API_KEY=...` into a `.env` file or into the environment. Every run prints what it cost.
+
 ## The problem
 
 3GPP specifications tell phones and networks how to behave. Some rules say nothing about a case (a **gap**), or can be read in two ways (a **fork**). Then two products can both follow the text and still not work together.
