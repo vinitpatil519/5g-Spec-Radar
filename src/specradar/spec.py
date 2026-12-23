@@ -3,6 +3,7 @@
 Usage: python -m specradar.spec j00 j40 j50
 """
 
+import csv
 import io
 import json
 import os
@@ -192,8 +193,22 @@ def open_docx(code: str) -> tuple[Any, str]:
     with zipfile.ZipFile(DATA / f"raw/38331-{code}.zip") as archive:
         entry = next(i for i in archive.infolist() if i.filename.endswith(".docx"))
         year, month, day = entry.date_time[:3]
-        document = docx.Document(io.BytesIO(archive.read(entry)))
-        return document, f"{year}-{month:02}-{day:02}"
+        published_on = f"{year}-{month:02}-{day:02}"
+        # The leak guard trusts this date, so a missing one (zip writes 1980) must stop us.
+        if published_on < last_correction(code):
+            raise ValueError(f"{code}: zip date {published_on} is before the version could exist")
+        return docx.Document(io.BytesIO(archive.read(entry))), published_on
+
+
+def last_correction(code: str) -> str:
+    """Day of the newest approved change in a version. The version cannot be older than this."""
+    with (DATA / "interim/crs_38331.csv").open(newline="") as handle:
+        days = [
+            row["Date"]
+            for row in csv.DictReader(handle)
+            if row["Version-new"] == version_name(code) and row["TSG-level status"] == "approved"
+        ]
+    return max(days, default="2017-12-01")  # before the first draft of TS 38.331 was approved
 
 
 def clauses_path(code: str) -> Path:

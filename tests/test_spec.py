@@ -1,6 +1,10 @@
+import io
+import zipfile
+
 import pytest
 from docx_builder import new_document, track
 
+from specradar import spec
 from specradar.spec import paragraph_text, parse, split_heading, version_code, version_name
 
 
@@ -92,3 +96,22 @@ def test_version_codes(code, name):
 )
 def test_split_heading(text, expected):
     assert split_heading(text, "6.3.1") == expected
+
+
+@pytest.mark.parametrize(("day", "accepted"), [((2026, 12, 18), True), ((1980, 1, 1), False)])
+def test_a_version_without_a_believable_date_is_refused(tmp_path, monkeypatch, day, accepted):
+    monkeypatch.setattr(spec, "DATA", tmp_path)
+    (tmp_path / "raw").mkdir()
+    (tmp_path / "interim").mkdir()
+    (tmp_path / "interim/crs_38331.csv").write_text(
+        "Version-new,TSG-level status,Date\n19.5.0,approved,2026-11-26\n"
+    )
+    word = io.BytesIO()
+    new_document().save(word)
+    with zipfile.ZipFile(tmp_path / "raw/38331-j50.zip", "w") as archive:
+        archive.writestr(zipfile.ZipInfo("38331-j50.docx", (*day, 0, 0, 0)), word.getvalue())
+    if accepted:
+        assert spec.open_docx("j50")[1] == "2026-12-18"
+    else:
+        with pytest.raises(ValueError, match="before the version could exist"):
+            spec.open_docx("j50")
