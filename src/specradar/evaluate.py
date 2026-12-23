@@ -6,6 +6,7 @@ Usage:
     python -m specradar.evaluate run   [SET]          # every system, three times; can be stopped
     python -m specradar.evaluate label [SET]          # a person labels findings to check the judge
     python -m specradar.evaluate score [SET] [--check]   # the results table, no model
+    python -m specradar.evaluate lint             # what the checks without a model find
 
 SET is final_test (default), development or no_known_fix. Full answers quote the specification, so
 they stay in data/evals. evals/results gets positions, labels and costs only.
@@ -29,8 +30,7 @@ from langchain_core.language_models import BaseChatModel
 from langgraph.checkpoint.memory import InMemorySaver
 from tenacity import retry, retry_if_exception_type, stop_after_attempt
 
-from specradar import agent, crs, prompts, search, server
-from specradar.lint import release_branches
+from specradar import agent, crs, lint, prompts, search, server
 from specradar.spec import DATA, load, published, version_code
 
 CASES = Path("evals")
@@ -101,26 +101,28 @@ def development_cases() -> list[Row]:
 
 
 def no_known_fix_cases(paired: list[Case]) -> list[Row]:
-    """For each case, the clause of most similar length that no later version has changed."""
+    """For each case, the clause of most similar length that no later version has changed.
+
+    It comes from the same chapter if possible. No clause is used twice, not even in two versions.
+    """
     changed = {change.clause for request in crs.load() for change in request.changes}
-    used = {(case.version, case.clause) for case in paired}
+    used = {case.clause for case in paired}
     rows = []
     for case in paired:
         code = version_code(case.version)
-        newest = next(branch[-1] for branch in release_branches() if code in branch)
+        newest = next(branch[-1] for branch in lint.release_branches() if code in branch)
         now, later = load(code), load(newest)
-        size = len(now[case.clause].text)
+        chapter, size = case.clause.split(".")[0], len(now[case.clause].text)
         candidates = [
-            (abs(len(clause.text) - size), number)
+            (number.split(".")[0] != chapter, abs(len(clause.text) - size), number)
             for number, clause in now.items()
-            if number.split(".")[0] == case.clause.split(".")[0]
-            and (case.version, number) not in used
+            if number not in used
             and number not in changed
             and number in later
             and later[number].text == clause.text
         ]
-        _, number = min(candidates)
-        used.add((case.version, number))
+        *_, number = min(candidates)
+        used.add(number)
         rows.append(case_row("", case.version, number, f"paired with {case.name}"))
     return rows
 
@@ -388,6 +390,13 @@ def score(set_name: str) -> dict[str, int]:
         f"\nfindings, cost and seconds are per clause. Invented quotes: {dict(invented) or 'none'}."
     )
     print(f"Runs without an answer: {dict(failed) or 'none'}.")
+    # Chosen before any run: some problems only show next to another specification.
+    rows = read_rows(CASES / f"{set_name}.csv")
+    alone = {row["correction"] for row in rows if row.get("evidence") == "this spec"}
+    if alone:
+        print("\nOnly problems that this specification alone can show")
+        for system in (*SYSTEMS, "no_challenge"):
+            print(f"  {system:<12}{share(len(found.get(system, set()) & alone), len(alone))}")
     if with_target:
         print("\nCase by case (p: chance of such a split if both were equally good)")
         for other in ("plain", "rag", "no_challenge"):
@@ -414,11 +423,40 @@ def score_labels(set_name: str, findings: list[dict[str, str]]) -> None:
         print(f"Real findings, {system}: {share(sum(r['real'] == 'y' for r in mine), len(mine))}")
 
 
+def score_lint() -> None:
+    """Count the corrections that take out something the checks without a model had flagged."""
+    in_final_test = {case.correction for case in read_cases("final_test")}
+    flagged: dict[str, list[lint.Defect]] = {}
+    rows = []
+    for request in crs.load():
+        code = version_code(request.version_from)
+        try:
+            flagged[code] = flagged.get(code) or lint.defects(load(code))
+        except FileNotFoundError:
+            continue
+        found = lint.removed_by(request.changes, flagged[code])
+        recent = "final_test" if request.number in in_final_test else "left out"
+        rows.append(
+            {
+                "correction": request.number,
+                "version": request.version_from,
+                "set": recent if request.date > crs.MODEL_CUTOFF else "older",
+                "clause": " ".join(dict.fromkeys(defect.clause for defect in found)),
+                "found": " ".join(dict.fromkeys(defect.name for defect in found)),
+            }
+        )
+    write_rows(RESULTS / "lint_corrections.csv", rows)
+    print("corrections that remove a defect flagged without a model")
+    for name in ("final_test", "left out", "older"):
+        mine = [row["found"] != "" for row in rows if row["set"] == name]
+        print(f"  {name:<12}{share(sum(mine), len(mine))}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawTextHelpFormatter
     )
-    parser.add_argument("command", choices=["cases", "plan", "run", "label", "score"])
+    parser.add_argument("command", choices=["cases", "plan", "run", "label", "score", "lint"])
     parser.add_argument("set", nargs="?", default="final_test", choices=SETS)
     parser.add_argument("--check", action="store_true", help="fail if below the saved baseline")
     arguments = parser.parse_args()
@@ -432,6 +470,8 @@ def main() -> None:
         score(arguments.set)
     elif arguments.command == "label":
         label(arguments.set)
+    elif arguments.command == "lint":
+        score_lint()
     else:
         found = score(arguments.set)
         baseline = RESULTS / "baseline.json"

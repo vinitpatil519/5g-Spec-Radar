@@ -28,7 +28,7 @@ from specradar.spec import (
     version_code,
 )
 
-MAX_CHARS = 30_000
+MAX_CHARS = 80_000  # the longest procedure, 5.3.5.3, has about 60,000
 server = FastMCP(
     "specradar",
     instructions="Read clauses of the 5G RRC specification (3GPP TS 38.331) and their history.",

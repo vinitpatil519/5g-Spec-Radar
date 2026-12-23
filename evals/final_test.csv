@@ -1,0 +1,47 @@
+correction,version,clause,use,kind,evidence,why
+5804,19.3.0,,no,,,new feature: adds a capability to earlier releases
+5805,19.3.0,,no,,,"no rule changes: renames values, the encoding stays the same"
+5812,18.10.0,6.2.2/UEInformationResponse,yes,gap,this spec,"a field has no description, so its entries cannot be matched to the older list"
+5814,19.3.0,,no,,,"early leak: 3GPP discussed it in May 2026, before the training data ends"
+5815,19.3.0,6.3.2/RLC-BearerConfig,yes,contradiction,this spec,one signalling bearer falls under the mandatory and the optional part of the same condition
+5816,18.10.0,6.3.2/SRS-Config,yes,contradiction,this spec,"the value 1 means no hopping, but fields that need hopping are mandatory"
+5820,19.3.0,5.3.5.15.3,yes,gap,this spec,the rule covers a change of an indirect child device but not its addition
+5824,19.3.0,6.3.2/OD-SSB-Config,yes,gap,this spec,"the field may be absent, but nothing says what the phone then assumes"
+5825,19.3.0,6.3.1/SIB2,yes,contradiction,another spec,two limits are mandatory here but optional in TS 38.304
+5826,19.3.0,5.3.5.3,yes,contradiction,this spec,"a measurement is removed when one of two uses ends, although the other use still needs it"
+5827,19.3.0,5.3.5.18.6,yes,contradiction,another spec,a reset at the end of the procedure discards the answer that the phone has to send
+5829,19.4.0,6.2.2/RRCRelease,yes,fork,this spec,"a limit may count entries, different values or different cells"
+5830,17.17.0,,no,,,"no gap, fork or contradiction: the rule is clear and only differs from a meeting decision"
+5833,18.10.0,,no,,,"no rule changes: adds a reference, 3GPP says the behaviour stays the same"
+5839,18.10.0,6.3.1/SIB4,yes,fork,this spec,unclear if the field also covers cells where only one direction is narrow
+5841,16.22.0,6.3.5/SL-ResourcePool,yes,gap,this spec,a phone without any synchronisation source has no resources it may use
+5845,17.17.0,5.7.4.3,yes,contradiction,this spec,a value for one frequency range is filled from cells of a wider range
+5853,19.3.0,6.3.2/NTN-Config,yes,contradiction,this spec,"an absent field means linear uplink, although another field sets circular uplink"
+5854,17.17.0,6.3.2/EphemerisInfo,yes,contradiction,this spec,a number that has no unit is given in radians
+5861,19.3.0,,no,,,new feature: adds a field and a capability
+5862,18.10.0,5.3.8.3,yes,gap,this spec,the timer of one configuration is never started or stopped
+5863,18.10.0,5.3.10.5,yes,gap,this spec,a list must be filled even if the phone has no entries; similar clauses check this first
+5868,19.3.0,6.2.2/RRCReconfiguration,yes,contradiction,this spec,"a report may be set up for the second cell group, but the procedure ignores cell groups"
+5869,19.3.0,,no,,,typing error: wrong name of a variable
+5871,17.17.0,,no,,,new feature: adds a capability
+5874,19.4.0,5.7.3.5,yes,gap,this spec,"one kind of conditional handover passes the first check, but later steps leave it out"
+5876,17.18.0,7.1.1,yes,contradiction,this spec,the timer table and the procedure give different start events
+5879,19.4.0,6.3.2/NTN-Config,yes,contradiction,this spec,"absent fields have a described meaning, but their need code says otherwise"
+5880,19.4.0,5.3.5.18.1a,yes,contradiction,this spec,"points to one received field, although the condition can also come from another field"
+5889,19.4.0,5.3.5.3,yes,contradiction,this spec,a second key is derived before the first key that it depends on is updated
+5890,19.4.0,6.3.2/LTM-CSI-ReportConfig,yes,contradiction,this spec,"described as the index of a signal, but the field holds the number of a configuration"
+5899,18.11.0,6.2.2/RRCRelease,yes,gap,this spec,no rule for a timing offset if the satellite data came in a measurement object
+5903,18.11.0,6.2.2/UEInformationResponse,yes,contradiction,this spec,the procedure includes a field in one more failure case than its description allows
+5905,18.11.0,5.3.13.6,yes,gap,this spec,two configurations are not released when the phone changes cell
+5908,19.4.0,,no,,,no rule changes: adds references
+5909,18.11.0,6.3.5/SL-FreqConfig,yes,contradiction,another spec,a limit on use differs from TS 37.213
+5911,19.4.0,6.3.2/BWP-UplinkCommon,yes,fork,this spec,unclear which of several conditions the word otherwise belongs to
+5918,19.4.0,11.2.2/CG-Config,yes,contradiction,this spec,describes a field that the message does not contain
+5922,19.4.0,5.7.3.5,yes,contradiction,this spec,"two logs for one cell go to the same place, so the second replaces the first"
+5923,16.22.0,6.3.2/CommonLocationInfo,yes,gap,another spec,the coding is given by a type that TS 37.355 does not define
+5927,19.4.0,5.7.10.4,yes,contradiction,another spec,a feature that TS 38.306 calls optional is written as mandatory
+5937,19.4.0,6.2.2/UEAssistanceInformation,yes,contradiction,this spec,says that the network sets a field that only the phone can set
+5939,16.22.0,5.2.2.2.2,yes,contradiction,this spec,an update rule leaves out two broadcast blocks that another rule includes
+5943,17.18.0,6.3.2/NTN-Config,yes,gap,this spec,no rule for a timing correction when its drift fields are absent
+5947,19.4.0,12,yes,gap,this spec,no processing time for a resume that carries the new report
+5949,17.18.0,6.3.2/NTN-Config,yes,gap,this spec,a timer must start with a duration that the network may leave out
