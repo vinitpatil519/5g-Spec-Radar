@@ -4,10 +4,14 @@ Version 19.4.0 is public on LEAK_DAY. Version 19.5.0 and corrections 0102 and 01
 """
 
 import json
+import os
 import shutil
 from pathlib import Path
 
 import pytest
+
+# CI has no downloaded specifications, so no test may use the ones on this computer.
+os.environ["SPECRADAR_DATA"] = "no-data-in-tests"
 
 from specradar import crs, evaluate, graph, lint, search, server, spec
 from specradar.scripted import ScriptedModel

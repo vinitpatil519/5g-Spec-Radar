@@ -40,18 +40,19 @@ This needs [uv](https://docs.astral.sh/uv/), but no API key and no account. It r
 ## How it works
 
 ```mermaid
-flowchart LR
+flowchart TB
   subgraph data [Data]
+    direction LR
     W[3GPP Word files] --> P[Parser that keeps<br/>the nesting of conditions]
     P --> S[(Search index<br/>BM25 + Chroma)]
     P --> G[(Knowledge graph<br/>RDF, SPARQL, SHACL)]
   end
   subgraph tools [MCP server with an as_of date]
-    T[get_clause<br/>diff_versions<br/>find_crs<br/>trace_references]
+    direction LR
+    T1[get_clause] ~~~ T2[diff_versions] ~~~ T3[find_crs] ~~~ T4[trace_references]
   end
-  S --> T
-  G --> T
-  T <--> A
+  data --> tools
+  tools <--> A
   subgraph A [LangGraph agent]
     direction LR
     L[load] --> H[hunt]

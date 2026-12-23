@@ -75,9 +75,12 @@ def test_history_follows_a_defect_until_it_is_removed(monkeypatch):
             "1> start doorTimer;", "1> stop belTimer;", "1> check lockState;", asn1="lockState"
         ),
     }
+    days = {"j00": "2025-01-01", "j10": "2025-04-01", "j20": "2025-07-01"}
     monkeypatch.setattr(lint, "load", versions.get)
+    monkeypatch.setattr(lint, "published", days.get)
     fates = {f.name: f for f in lint.follow(list(versions))}
     assert (fates["dorTimer"].removed_in, fates["dorTimer"].how) == ("19.1.0", "reworded")
+    assert (fates["dorTimer"].seen_on, fates["dorTimer"].removed_on) == ("2025-01-01", "2025-04-01")
     assert (fates["lockState"].removed_in, fates["lockState"].how) == ("19.2.0", "defined")
     assert (fates["belTimer"].last_seen, fates["belTimer"].removed_in) == ("19.2.0", "")
 
