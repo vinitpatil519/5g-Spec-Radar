@@ -7,3 +7,6 @@ __pycache__/
 # 3GPP text is copyrighted: never commit it
 data/
 .claude/settings.local.json
+# written by the made-up example
+examples/*/reports/
+examples/*/interim/runs.sqlite*

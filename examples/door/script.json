@@ -1,0 +1,122 @@
+{
+ "Findings": [
+  {
+   "answer": {
+    "findings": [
+     {
+      "kind": "gap",
+      "quote": "1> if the door is closed:",
+      "situation": "The owner sends an UnlockRequest while the door is already open.",
+      "problem": "The rule covers a closed door only. There is no else branch.",
+      "behaviours": [
+       "The lock stays silent, and the phone keeps waiting.",
+       "The lock answers with UnlockComplete, although it did nothing."
+      ]
+     },
+     {
+      "kind": "gap",
+      "quote": "1> start timer T900 with the value unlockTime;",
+      "situation": "Someone holds the door open until T900 expires.",
+      "problem": "The clause starts T900 but does not say what the lock does if the door is still open when it expires.",
+      "behaviours": [
+       "The lock pushes out the bolt while the door is open.",
+       "The lock waits until the door is closed."
+      ]
+     },
+     {
+      "kind": "fork",
+      "quote": "store the received accessCode until the door is locked or the battery is replaced and the owner is notified",
+      "situation": "The battery is replaced, but the owner has not been notified yet.",
+      "problem": "\"or\" and \"and\" are mixed without grouping, so it is unclear whether the notification is needed in both cases.",
+      "behaviours": [
+       "The lock deletes the code as soon as the battery is replaced.",
+       "The lock keeps the code until the owner has been notified."
+      ]
+     },
+     {
+      "kind": "gap",
+      "quote": "1> ring the bell three times before the bolt moves;",
+      "situation": "The bell is broken.",
+      "problem": "There is no rule for a broken bell.",
+      "behaviours": [
+       "The bolt moves anyway.",
+       "The bolt does not move."
+      ]
+     }
+    ]
+   }
+  }
+ ],
+ "Challenge": [
+  {
+   "when": "while the door is already open",
+   "calls": [
+    {
+     "name": "get_clause",
+     "args": {
+      "clause": "5.1.3",
+      "version": "19.4.0"
+     }
+    }
+   ],
+   "answer": {
+    "verdict": "not_answered",
+    "clause": "",
+    "quote": "",
+    "explanation": "Clause 5.1.3 covers an open door only after T900 expires, not when the request arrives."
+   }
+  },
+  {
+   "when": "until T900 expires",
+   "calls": [
+    {
+     "name": "trace_references",
+     "args": {
+      "clause": "5.1.2",
+      "version": "19.4.0"
+     }
+    },
+    {
+     "name": "get_clause",
+     "args": {
+      "clause": "5.1.3",
+      "version": "19.4.0"
+     }
+    }
+   ],
+   "answer": {
+    "verdict": "answered",
+    "clause": "5.1.3",
+    "quote": "2> if the bolt cannot be engaged because the door is open:",
+    "explanation": "The lock sends LockFailure with the cause doorOpen."
+   }
+  },
+  {
+   "when": "The battery is replaced",
+   "answer": {
+    "verdict": "not_answered",
+    "clause": "",
+    "quote": "",
+    "explanation": "No other clause mentions accessCode."
+   }
+  }
+ ],
+ "Match": [
+  {
+   "when": "\"situation\": \"The owner sends an UnlockRequest while",
+   "answer": {
+    "correction": "0102",
+    "quote": "There is no rule for an UnlockRequest received while the door is already open.",
+    "explanation": "The correction adds the missing else branch: the lock answers with LockFailure."
+   }
+  },
+  {
+   "when": "",
+   "answer": {
+    "correction": "none",
+    "quote": "",
+    "explanation": "The corrections to this clause are about other problems."
+   }
+  }
+ ]
+}
