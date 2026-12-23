@@ -44,9 +44,12 @@ def set_as_of(day: str | None) -> None:
     _as_of = day
 
 
-def _clauses(version: str) -> dict[str, Clause]:
+def clauses_of(version: str) -> dict[str, Clause]:
     """Every clause of a version, or a tool error. All tools read the spec through this gate."""
-    if not re.fullmatch(r"\d{1,2}\.\d{1,2}\.\d{1,2}", version):
+    # 3GPP writes each part as one digit or letter, so 35 is the highest.
+    if not re.fullmatch(r"\d{1,2}\.\d{1,2}\.\d{1,2}", version) or any(
+        int(part) > 35 for part in version.split(".")
+    ):
         raise ToolError(f"bad_input: version must look like 19.4.0, not {version!r}")
     code = version_code(version)
     if not clauses_path(code).exists():
@@ -69,7 +72,7 @@ def _clause(clause: str, version: str) -> Clause:
         rf"({NUMBER}|\d+|[A-Z]\.{NUMBER}|[A-Z]\.\d+|Annex [A-Z])( \(\d\))?(/.+)?", clause
     ):
         raise ToolError(f"bad_input: clause must look like 5.3.7.2, not {clause!r}")
-    clauses = _clauses(version)
+    clauses = clauses_of(version)
     if clause not in clauses:
         raise ToolError(f"not_found: version {version} has no clause {clause}")
     return clauses[clause]
@@ -84,7 +87,7 @@ def get_clause(clause: str, version: str) -> str:
         version: Specification version, such as "19.4.0".
     """
     found = _clause(clause, version)
-    children = [c.heading for c in _clauses(version).values() if c.parent == clause]
+    children = [c.heading for c in clauses_of(version).values() if c.parent == clause]
     text = f"{found.heading}\n{found.text}".rstrip()
     if len(text) > MAX_CHARS:
         text = f"{text[:MAX_CHARS]}\n[cut: {len(text) - MAX_CHARS} more characters]"
@@ -158,7 +161,7 @@ def trace_references(clause: str, version: str) -> dict[str, Any]:
         clause: Clause number, such as "5.3.7.2".
         version: Specification version, such as "19.4.0".
     """
-    found, clauses = _clause(clause, version), _clauses(version)
+    found, clauses = _clause(clause, version), clauses_of(version)
     procedures = [c for n, c in clauses.items() if n.startswith("5.")]
     words = set(re.findall(r"\w+", found.text))
     return {

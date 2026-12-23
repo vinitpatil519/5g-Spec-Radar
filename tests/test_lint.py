@@ -95,3 +95,55 @@ def test_a_correction_removes_a_defect_only_if_the_wrong_name_is_gone():
     moved = Change("5.1", "1> stop belTimer;", "2> stop belTimer;")
     elsewhere = Change("5.2", "1> stop belTimer;", "1> stop bellTimer;")
     assert [d.name for d in lint.removed_by([fixed, moved, elsewhere], defects)] == ["dorTimer"]
+
+
+# Text that someone typed or pasted
+
+TYPED = """\
+5.1.2 Reception of the UnlockRequest
+Upon reception of the UnlockRequest message, the lock shall:
+1> start timer unlockTimer;
+1> if the door is closed:
+  2> store the acessCode;
+1> else:
+  2> send DoorOpenReport as specified in 5.1.4;
+    3> else:
+
+UnlockRequest ::= SEQUENCE {
+  accessCode OCTET STRING, unlockTimer INTEGER
+}
+DoorOpenReport ::= NULL
+"""
+
+
+def test_typed_text_gives_the_row_the_mark_and_the_fix():
+    results = [(r["row"], r["mark"], r["fix"]) for r in lint.check_text(TYPED)]
+    assert results == [(4, "acessCode", "accessCode"), (6, "5.1.4", ""), (7, "else:", "")]
+
+
+def test_applying_every_fix_leaves_nothing_to_report():
+    text = TYPED.replace("acessCode", "accessCode").replace("5.1.4", "5.1.2")
+    assert lint.check_text(text.replace("    3> else:\n", "")) == []
+
+
+def test_text_without_definitions_reports_only_slips_of_frequent_names():
+    text = "1> start doorTimer;\n1> if doorTimer expires:\n2> stop dorTimer;\n2> ring frontBell;"
+    assert [r["message"] for r in lint.check_text(text)] == [
+        "dorTimer is not defined. Did you mean doorTimer?"
+    ]
+
+
+@pytest.mark.parametrize("text", ["", "\n\n", "no rules here", "1>", "1> ", "5.1 ", "::=", "}{"])
+def test_any_text_is_accepted(text):
+    assert lint.check_text(text) == []
+
+
+def test_command_marks_the_line_like_a_compiler(tmp_path, monkeypatch, capsys):
+    path = tmp_path / "rules.txt"
+    path.write_text(TYPED)
+    monkeypatch.setattr("sys.argv", ["specradar check", str(path)])
+    with pytest.raises(SystemExit) as stop:
+        lint.main()
+    assert stop.value.code == 1  # so that it can stop a build
+    first = capsys.readouterr().out.splitlines()[0]
+    assert first == f"{path}:5: acessCode is not defined. Did you mean accessCode?"

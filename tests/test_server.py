@@ -69,6 +69,7 @@ async def test_trace_references_shows_where_the_timer_is_handled():
         ("get_clause", {"clause": "5.9", "version": "19.4.0"}, "not_found"),
         ("get_clause", {"clause": "../../etc", "version": "19.4.0"}, "bad_input"),
         ("get_clause", {"clause": "5.1.2", "version": "latest"}, "bad_input"),
+        ("get_clause", {"clause": "5.1.2", "version": "99.1.0"}, "bad_input"),
         ("find_crs", {"clause": "5.1.2", "after": "June"}, "bad_input"),
     ],
 )

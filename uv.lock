@@ -1944,8 +1944,10 @@ dependencies = [
     { name = "pyshacl" },
     { name = "python-calamine" },
     { name = "python-docx" },
+    { name = "python-dotenv" },
     { name = "rank-bm25" },
     { name = "rdflib" },
+    { name = "rich" },
     { name = "tenacity" },
     { name = "tokenizers" },
 ]
@@ -1972,8 +1974,10 @@ requires-dist = [
     { name = "pyshacl" },
     { name = "python-calamine" },
     { name = "python-docx" },
+    { name = "python-dotenv" },
     { name = "rank-bm25" },
     { name = "rdflib" },
+    { name = "rich" },
     { name = "tenacity" },
     { name = "tokenizers", specifier = "<1" },
 ]

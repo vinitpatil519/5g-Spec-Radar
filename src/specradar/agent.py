@@ -1,12 +1,10 @@
 """The SpecRadar agent: an explicit LangGraph workflow that hunts, challenges and checks history.
 
 Usage:
-    python -m specradar.agent 5.3.7.2 19.4.0              # start a run; stops for human review
-    python -m specradar.agent --resume 5.3.7.2@19.4.0     # continue a stopped run
-
-Without an API key, replay the made-up example. The answers are written by hand, the rest is real:
-    SPECRADAR_DATA=examples/door python -m specradar.agent 5.1.2 19.4.0 \\
-        --scripted examples/door/script.json
+    specradar hunt 5.3.7.2 19.4.0             start a run; it stops for a person to review
+    specradar hunt --resume 5.3.7.2@19.4.0    continue a stopped run
+    specradar demo                            no API key: the made-up example. The answers of the
+                                              model are written by hand, everything else is real.
 """
 
 import argparse
@@ -20,6 +18,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated, Any, Literal, TypedDict
 
+from dotenv import load_dotenv
 from langchain_anthropic import ChatAnthropic
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, SystemMessage
@@ -32,6 +31,10 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 from langgraph.types import Command, RetryPolicy, Send, interrupt
 from pydantic import BaseModel, ValidationError
+from rich.console import Console
+from rich.markdown import Markdown
+from rich.markup import escape
+from rich.panel import Panel
 
 from specradar import prompts, spec
 from specradar.crs import squash
@@ -96,6 +99,12 @@ def label(answered: bool, fixed_by: str | None) -> Label:
 
 
 def chat_model(name: str = MODEL) -> BaseChatModel:
+    load_dotenv(".env")
+    if not os.environ.get("ANTHROPIC_API_KEY"):
+        raise SystemExit(
+            "No API key found. Copy .env.example to .env and put your key there.\n"
+            "To look around without a key: specradar demo"
+        )
     return ChatAnthropic(
         model_name=name,
         max_tokens_to_sample=16_000,
@@ -425,20 +434,63 @@ def cost(usage: list[dict[str, Any]]) -> float:
 # Command line
 
 
+console = Console(highlight=False)
+CHOICES = {word[:n]: word for word in ("approve", "edit", "reject") for n in (1, len(word))}
+COLOURS = {"fixed_later": "green", "still_open": "red", "false_alarm": "yellow"}
+
+
+def describe(step: str, update: State) -> str:
+    """One line about a finished step, for the person who is waiting."""
+    if step == "load":
+        return "Read the clause and the clauses it refers to"
+    if step == "hunt":
+        return f"Found {len(update['proposed'])} possible problems"
+    if step == "check_quotes":
+        dropped = len(update["dropped"])
+        return "Checked every quote against the text" + (
+            f": {dropped} was invented, dropped" if dropped else ""
+        )
+    if step == "challenge":
+        outcome = update["challenges"][0]
+        return f"Tried to disprove {outcome['id']}: " + (
+            f"clause {outcome['clause']} already answers it"
+            if outcome["answered"]
+            else "it still stands"
+        )
+    if step == "check_history":
+        fixes = [f"{m['id']} was fixed by CR {m['correction']}" for m in update["matches"]]
+        return "Looked for later corrections: " + (", ".join(fixes) or "none fits")
+    return ""
+
+
 def ask_reviewer(question: dict[str, Any]) -> dict[str, Any]:
     if question["problem"]:
-        print(f"\nPlease fix: {question['problem']}")
+        console.print(f"\nPlease fix: {escape(question['problem'])}")
     decisions = {}
     for finding in question["findings"]:
-        print(f"\n{finding['id']}  {finding['kind']}, {finding['label']}")
-        for key in ("quote", "situation", "problem"):
-            print(f"  {key}: {finding[key]}")
-        for behaviour in finding["behaviours"]:
-            print(f"  - {behaviour}")
-        choice = input("  approve, edit or reject? ").strip().lower()
-        decision: dict[str, Any] = {"decision": choice}
-        if choice == "edit":
-            decision["changes"] = {"problem": input("  new problem text: ").strip()}
+        parts = {
+            "The text says": finding["quote"],
+            "When this happens": finding["situation"],
+            "The problem": finding["problem"],
+            "So two products can differ": "\n".join(f"- {b}" for b in finding["behaviours"]),
+        }
+        console.print(
+            Panel(
+                "\n\n".join(f"[dim]{name}[/]\n{escape(text)}" for name, text in parts.items()),
+                title=f"{finding['id']}  {finding['kind']}, {finding['label'].replace('_', ' ')}",
+                title_align="left",
+                border_style=COLOURS[finding["label"]],
+            )
+        )
+        choice = ""
+        while choice not in CHOICES:
+            choice = input("(a)pprove, (e)dit or (r)eject? ").strip().lower()
+        decision: dict[str, Any] = {"decision": CHOICES[choice]}
+        if decision["decision"] == "edit":
+            problem = ""
+            while not problem:
+                problem = input("New problem text: ").strip()
+            decision["changes"] = {"problem": problem}
         decisions[finding["id"]] = decision
     return decisions
 
@@ -461,12 +513,17 @@ async def run(model: BaseChatModel, clause: str, version: str, resume: bool = Fa
             raise SystemExit(f"nothing to resume for {thread}")
         step: Any = None if resume else {"clause": clause, "version": version}
         while True:
-            state = await graph.ainvoke(step, config)
-            waiting = (await graph.aget_state(config)).interrupts
-            if not waiting:
+            with console.status("Working"):
+                async for updates in graph.astream(step, config, stream_mode="updates"):
+                    for name, update in updates.items():
+                        if line := describe(name, update):
+                            console.print(f"[green]✓[/] {escape(line)}")
+            snapshot = await graph.aget_state(config)
+            if not snapshot.interrupts:
+                state = snapshot.values
                 break
             try:
-                step = Command(resume=ask_reviewer(waiting[0].value))
+                step = Command(resume=ask_reviewer(snapshot.interrupts[0].value))
             except (EOFError, KeyboardInterrupt):
                 raise SystemExit(f"\nSaved. Continue with --resume {thread}") from None
     folder = spec.DATA / "reports"
@@ -475,7 +532,7 @@ async def run(model: BaseChatModel, clause: str, version: str, resume: bool = Fa
     (folder / f"{name}.json").write_text(json.dumps(state, indent=1, ensure_ascii=False))
     path: Path = folder / f"{name}.md"
     path.write_text(state["report"])
-    print(f"\n{state['report']}\nwritten to {path}")
+    console.print("", Markdown(state["report"]), f"\nSaved to {escape(str(path))}")
     return str(state["report"])
 
 

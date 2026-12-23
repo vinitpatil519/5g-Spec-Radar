@@ -1,12 +1,12 @@
 """Search one spec version by keywords (BM25), by meaning (embeddings), or by both.
 
-Usage: python -m specradar.search j40 "what happens when a handover fails"
-       python -m specradar.search --compare j40
+Usage: specradar search 19.4.0 what happens when a handover fails
+       specradar search 19.4.0 --compare
 """
 
+import argparse
 import csv
 import re
-import sys
 from collections.abc import Callable
 from functools import lru_cache
 from math import log2
@@ -15,7 +15,7 @@ from pathlib import Path
 import chromadb
 from rank_bm25 import BM25Okapi
 
-from specradar.spec import DATA, Clause, load
+from specradar.spec import DATA, Clause, load, version_code
 
 CHUNK_CHARS = 900  # the embedding model reads about 256 tokens and ignores the rest
 FUSION_K = 60  # usual constant for reciprocal rank fusion
@@ -150,12 +150,20 @@ def compare(code: str) -> None:
 
 
 def main() -> None:
-    if sys.argv[1] == "--compare":
-        compare(sys.argv[2])
+    parser = argparse.ArgumentParser(description="Find the clauses about a topic.")
+    parser.add_argument("version", help="such as 19.5.0")
+    parser.add_argument("question", nargs="*")
+    parser.add_argument("--compare", action="store_true", help="score the three searches")
+    arguments = parser.parse_args()
+    code = version_code(arguments.version)
+    if arguments.compare:
+        compare(code)
         return
-    code, question = sys.argv[1], " ".join(sys.argv[2:])
-    for number in combined_search(code, question):
-        print(f"{number:<16}{load(code)[number].title}")
+    from specradar.server import clauses_of  # it also downloads
+
+    clauses = clauses_of(arguments.version)
+    for number in combined_search(code, " ".join(arguments.question)):
+        print(f"{number:<16}{title_path(clauses[number], clauses)}")
 
 
 if __name__ == "__main__":

@@ -175,6 +175,26 @@ def parse(document: Any, version: str) -> list[Clause]:
     return clauses
 
 
+def read_text(text: str) -> tuple[dict[str, Clause], dict[tuple[str, int], int]]:
+    """Read plain text: "5.1.2 Title" headings, "1>" rules and "Name ::=" definitions.
+
+    Also returns the row of each clause line, so that a result can be marked in the text.
+    """
+    clause = Clause("", "", None, "", "")
+    clauses, rows, in_definition = {"": clause}, {}, False
+    for row, printed in enumerate(text.splitlines()):
+        clean = re.sub(r"\s+", " ", printed).strip()
+        if not in_definition and re.fullmatch(rf"{NUMBER} [^\W\d_].*[^;:.,]", clean):
+            number, title = clean.split(" ", 1)
+            clause = clauses[number] = Clause(number, title, None, "", clean)
+            continue
+        in_definition = "::=" in clean or (in_definition and bool(clean))
+        if line := make_line("PL" if in_definition else "", printed):
+            rows[clause.number, len(clause.lines)] = row
+            clause.lines.append(line)
+    return clauses, rows
+
+
 def split_heading(text: str, parent: str | None) -> tuple[str, str]:
     text = re.sub(r"\s+", " ", text).strip()
     if annex := re.match(r"(Annex [A-Z])\b.*?: ?(.*)", text):
@@ -209,7 +229,10 @@ def open_docx(code: str) -> tuple[Any, str]:
 
 def last_correction(code: str) -> str:
     """Day of the newest approved change in a version. The version cannot be older than this."""
-    with (DATA / "interim/crs_38331.csv").open(newline="") as handle:
+    changes = DATA / "interim/crs_38331.csv"
+    if not changes.exists():  # without the list of changes there is nothing to compare with
+        return "2017-12-01"
+    with changes.open(newline="") as handle:
         days = [
             row["Date"]
             for row in csv.DictReader(handle)

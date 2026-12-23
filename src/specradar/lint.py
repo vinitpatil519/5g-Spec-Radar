@@ -1,26 +1,43 @@
-"""Find defects that plain code can prove. No model: this is the baseline a model has to beat.
+"""Find mistakes that plain code can prove. No model: this is the baseline a model has to beat.
 
 Usage:
-    python -m specradar.lint 19.5.0      # defects in one version
-    python -m specradar.lint --history   # which defects did 3GPP remove later?
+    specradar check rules.txt    your own text, or a specification as .docx
+    specradar check 19.5.0       one version of TS 38.331, downloaded if needed
+    specradar check --history    which mistakes did 3GPP remove later?
 
-Three checks on the procedures (clause 5):
+Three checks. In a .docx they cover the procedures (clause 5):
     undefined_name    a field or variable that no ASN.1 in the document defines
     undefined_clause  a reference to a clause that this version does not have
     orphan_else       an "else" with no condition before it at its own level
 """
 
+from __future__ import annotations
+
 import argparse
 import csv
 import difflib
 import re
-from collections import defaultdict
+import sys
+from collections import Counter, defaultdict
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TYPE_CHECKING, Any
 
-from specradar.crs import Change
-from specradar.spec import DATA, NUMBER, Clause, load, version_code, version_name
+import docx
+
+from specradar.spec import (
+    DATA,
+    NUMBER,
+    Clause,
+    load,
+    parse,
+    read_text,
+    version_name,
+)
+
+if TYPE_CHECKING:  # the website runs this file in the browser, without the download code
+    from specradar.crs import Change
 
 RESULTS = Path("evals/results/lint_history.csv")
 LABELS = Path("evals/lint_labels.csv")
@@ -61,11 +78,13 @@ def without_release(name: str) -> str:
     return re.sub(r"-[rv]\d+\w*(-IEs)?$", "", name)
 
 
-def defects(clauses: Mapping[str, Clause]) -> list[Defect]:
-    names = defined_names(clauses)
+def defects(
+    clauses: Mapping[str, Clause], names: set[str] | None = None, chapter: str = "5."
+) -> list[Defect]:
+    names = defined_names(clauses) if names is None else names
     found: dict[tuple[str, str, str], Defect] = {}
     for clause in clauses.values():
-        if not clause.number.startswith("5."):
+        if not clause.number.startswith(chapter):
             continue
         above: list[tuple[int, str]] = []  # the last rule at each open level
         for position, line in enumerate(clause.lines):
@@ -106,6 +125,46 @@ def closest(name: str, names: set[str]) -> str:
     """The defined name that was probably meant, or an empty string."""
     near = [n for n in names if abs(len(n) - len(name)) <= 2 and n[0].lower() == name[0].lower()]
     return next(iter(difflib.get_close_matches(name, near, 1, 0.85)), "")
+
+
+# Results for people
+
+
+def explain(defect: Defect, names: set[str]) -> dict[str, Any]:
+    """One result in plain words, with the text to mark and the text to write instead."""
+    if defect.kind == "undefined_name":
+        meant = closest(defect.name, names)
+        message = f"{defect.name} is not defined." + (f" Did you mean {meant}?" if meant else "")
+        return {"kind": defect.kind, "mark": defect.name, "fix": meant, "message": message}
+    if defect.kind == "undefined_clause":
+        message = f"Clause {defect.name} does not exist."
+        return {"kind": defect.kind, "mark": defect.name, "fix": "", "message": message}
+    word = defect.text.split(">", 1)[1].split()[0]
+    message = f'This "{word}" has no condition before it at its own level.'
+    return {"kind": defect.kind, "mark": word, "fix": "", "message": message}
+
+
+def check_text(text: str) -> list[dict[str, Any]]:
+    """Check text that someone typed or pasted. "row" is the line of the text, from 0."""
+    clauses, rows = read_text(text)
+    names = defined_names(clauses)
+    if "::=" not in text:
+        # Nothing is defined here, so only report a name that looks like a slip of a frequent one.
+        uses = Counter(NAME.findall(text))
+        frequent = {name for name, count in uses.items() if count > 1}
+        names |= frequent | {name for name in uses if not closest(name, frequent)}
+    found = [
+        {"row": rows[d.clause, d.line], "clause": d.clause, **explain(d, names)}
+        for d in defects(clauses, names, chapter="")
+    ]
+    return sorted(found, key=lambda result: int(result["row"]))
+
+
+def check_docx(file: Any) -> list[dict[str, Any]]:
+    """Check a specification in Word format. "row" is the line inside the clause, from 0."""
+    clauses = {clause.number: clause for clause in parse(docx.Document(file), "")}
+    names = defined_names(clauses)
+    return [{"row": d.line, "clause": d.clause, **explain(d, names)} for d in defects(clauses)]
 
 
 # History: what happened to each defect in later versions of the same release?
@@ -210,7 +269,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawTextHelpFormatter
     )
-    parser.add_argument("version", nargs="?")
+    parser.add_argument("source", nargs="?", metavar="FILE or VERSION")
     parser.add_argument("--history", action="store_true")
     arguments = parser.parse_args()
     if arguments.history:
@@ -221,17 +280,28 @@ def main() -> None:
             writer.writerows(vars(f) for f in sorted(fates, key=lambda f: (f.kind, f.name)))
         print_history(fates)
         print(f"written to {RESULTS}")
-    elif arguments.version:
-        clauses = load(version_code(arguments.version))
+        return
+    if not arguments.source:
+        parser.error("give a file or a version, or --history")
+    path = Path(arguments.source)
+    if path.suffix == ".docx":
+        found = check_docx(str(path))
+    elif path.is_file():
+        found = check_text(path.read_text())
+    elif re.fullmatch(r"\d+\.\d+\.\d+", arguments.source):
+        from specradar.server import clauses_of  # it also downloads
+
+        clauses = clauses_of(arguments.source)
         names = defined_names(clauses)
-        for defect in defects(clauses):
-            hint = closest(defect.name, names) if defect.kind == "undefined_name" else ""
-            print(
-                f"{defect.kind:<17} {defect.clause:<14} line {defect.line:<4} {defect.name}"
-                + (f"  (closest: {hint})" if hint else "")
-            )
+        found = [{"row": d.line, "clause": d.clause, **explain(d, names)} for d in defects(clauses)]
     else:
-        parser.error("give a version, or --history")
+        parser.error(f"{arguments.source} is not a file and not a version such as 19.5.0")
+    in_text = path.is_file() and path.suffix != ".docx"
+    for result in found:
+        place = f"{path}:{result['row'] + 1}" if in_text else f"clause {result['clause']}"
+        print(f"{place}: {result['message']}")
+    print(f"{len(found)} found" if found else "Nothing found that plain code can prove.")
+    sys.exit(1 if found else 0)
 
 
 if __name__ == "__main__":
