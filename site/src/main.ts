@@ -60,6 +60,19 @@ function stretch(x: number, y: number): void {
   }
 }
 
+/** Section headings open like the beam: narrow at the bottom of the screen, wide where people read. */
+function widenHeadings(): void {
+  if (calm || !matchMedia("(min-width: 901px)").matches) return;
+  document.querySelectorAll<HTMLElement>("h2").forEach((heading) => {
+    heading.style.minHeight = `${heading.offsetHeight}px`; // a narrow heading may need fewer lines
+    gsap.fromTo(heading, { "--wide": 50 }, {
+      "--wide": 100,
+      ease: "power2.out",
+      scrollTrigger: { trigger: heading, start: "top bottom", end: "top 45%", scrub: 0.5 },
+    });
+  });
+}
+
 async function startRadar(): Promise<void> {
   const canvas = get<HTMLCanvasElement>("radar");
   const stage = document.querySelector<HTMLElement>(".stage")!;
@@ -208,7 +221,10 @@ async function read(as: "human" | "ai"): Promise<void> {
 }
 
 splitHeadline();
-void document.fonts.ready.then(measureHeadline);
+void document.fonts.ready.then(() => {
+  measureHeadline();
+  widenHeadings();
+});
 addEventListener("resize", measureHeadline);
 void startRadar();
 near("check", openChecker);

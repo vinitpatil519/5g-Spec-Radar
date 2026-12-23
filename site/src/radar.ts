@@ -82,7 +82,7 @@ export class Radar {
   private hopped = performance.now() + 3500; // the first one stays a little longer
   // Misspelled names are the easiest ones to understand, so the tour shows only those.
   private tour = mistakes.flatMap((m, i) => (m.fix && m.why.startsWith("misspelled") ? [i] : []));
-  private stop_ = Math.max(0, this.tour.findIndex((i) => mistakes[i]!.name === "VarMeasRelectionConfig"));
+  private tourStop = Math.max(0, this.tour.findIndex((i) => mistakes[i]!.name === "VarMeasRelectionConfig"));
   private target = 0;
   private aim = new Vector3(0.25, 1, 0.2).normalize();
   private locked = -1;
@@ -103,7 +103,7 @@ export class Radar {
     this.panel = this.addPanel();
     this.beam = this.addBeam();
     this.dots = this.addDots();
-    this.target = this.tour[this.stop_] ?? 0;
+    this.target = this.tour[this.tourStop] ?? 0;
     new ResizeObserver(() => this.resize()).observe(canvas);
     this.resize();
   }
@@ -131,9 +131,9 @@ export class Radar {
       depthWrite: false,
       side: DoubleSide,
       blending: AdditiveBlending,
-      uniforms: { turn: { value: new Quaternion() }, aim: { value: this.aim }, time: { value: 0 }, power: { value: 1 } },
+      uniforms: { turn: { value: new Quaternion() }, aim: { value: this.aim }, time: { value: 0 } },
       vertexShader: /* glsl */ `
-        uniform vec4 turn; uniform vec3 aim; uniform float power;
+        uniform vec4 turn; uniform vec3 aim;
         varying float level; varying vec2 angle;
         vec3 rotate(vec3 v) { return v + 2. * cross(turn.xyz, cross(turn.xyz, v) + turn.w * v); }
         // Field of ${ELEMENTS} antennas in a row, half a wavelength apart.
@@ -148,7 +148,7 @@ export class Radar {
           float field = abs(row(d.x - aim.x) * row(d.z - aim.z)) * pow(max(d.y, 0.), .3);
           level = clamp(1. + 20. * log(field + 1e-6) / 2.302585 / 26., 0., 1.);  // 26 dB range
           angle = vec2(uv.x * 36., out_ * 22.);
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(d * pow(level, 1.35) * .97 * power, 1.);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(d * pow(level, 1.35) * .97, 1.);
         }`,
       fragmentShader: /* glsl */ `
         uniform float time; varying float level; varying vec2 angle;
@@ -200,7 +200,7 @@ export class Radar {
       }
     const material = new ShaderMaterial({
       transparent: true,
-      uniforms: { time: { value: 0 }, ping: { value: -9 }, aim: { value: this.aim }, fade: { value: 1 } },
+      uniforms: { time: { value: 0 }, ping: { value: -9 }, aim: { value: this.aim } },
       vertexShader: /* glsl */ `
         varying vec3 place; varying vec3 side; varying float up;
         void main() {
@@ -211,7 +211,7 @@ export class Radar {
           gl_Position = projectionMatrix * modelViewMatrix * p;
         }`,
       fragmentShader: /* glsl */ `
-        uniform float time, ping, fade; uniform vec3 aim;
+        uniform float time, ping; uniform vec3 aim;
         varying vec3 place; varying vec3 side; varying float up;
         ${RAMP}
         void main() {
@@ -223,7 +223,7 @@ export class Radar {
           colour += ramp(.55) * exp(-away * 1.7) * (.10 + .34 * lean) * up;
           float ring = exp(-pow((away - (time - ping) * 1.9) * 7., 2.)) * exp(-(time - ping) * 1.2);
           colour += ramp(.8) * ring * up * .85;
-          gl_FragColor = vec4(colour, smoothstep(3.3, 1.5, away) * fade);
+          gl_FragColor = vec4(colour, smoothstep(3.3, 1.5, away));
         }`,
     });
     const cone = new ConeGeometry(0.088, 0.2, 4, 1).toNonIndexed();
@@ -328,8 +328,8 @@ export class Radar {
   }
 
   private nextStop(): void {
-    this.stop_ = (this.stop_ + 11) % this.tour.length;
-    this.target = this.tour[this.stop_] ?? 0;
+    this.tourStop = (this.tourStop + 11) % this.tour.length;
+    this.target = this.tour[this.tourStop] ?? 0;
   }
 
   private settle(): void {
