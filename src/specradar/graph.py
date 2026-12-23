@@ -3,11 +3,13 @@
 Usage: python -m specradar.graph   # build, check with SHACL, answer the SPARQL questions
 """
 
+import json
 import re
 import sys
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterable, Iterator, Mapping
 from functools import cache
 from pathlib import Path
+from typing import Any
 from urllib.parse import quote
 
 import pyshacl
@@ -145,6 +147,20 @@ def add_change_request(graph: Graph, request: crs.ChangeRequest) -> None:
             graph.add((node, SR.affectsClause, clause_node(number, request.version_from)))
 
 
+def add_findings(graph: Graph, state: Mapping[str, Any]) -> None:
+    """Add what a person accepted in one agent run."""
+    for finding in state["reviewed"]:
+        if finding["decision"] == "reject":
+            continue
+        node = ITEM[f"finding/{state['version']}/{state['clause']}/{finding['id']}"]
+        graph.add((node, RDF.type, SR.Finding))
+        graph.add((node, RDFS.label, Literal(finding["problem"])))
+        graph.add((node, SR.about, clause_node(state["clause"], state["version"])))
+        graph.add((node, SR.label, Literal(finding["label"])))
+        if fix := finding["fixed_by"]:
+            graph.add((node, SR.fixedBy, request_node(fix["correction"])))
+
+
 def build() -> Graph:
     graph = Graph()
     graph.bind("sr", SR)
@@ -156,6 +172,10 @@ def build() -> Graph:
     for request in crs.load():
         if {request.version_from, request.version_to} <= names:
             add_change_request(graph, request)
+    for path in sorted((DATA / "reports").glob("*.json")):
+        state = json.loads(path.read_text())
+        if state["version"] in names:
+            add_findings(graph, state)
     return graph
 
 

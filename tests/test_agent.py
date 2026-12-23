@@ -8,7 +8,7 @@ from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 from langgraph.types import Command
 
-from specradar import agent, prompts
+from specradar import agent, graph, prompts
 from specradar.scripted import ScriptedModel
 
 START = {"clause": "5.1.2", "version": "19.4.0"}
@@ -185,6 +185,13 @@ async def test_command_line_run_stops_saves_and_resumes(door, model, monkeypatch
     saved = json.loads((door / "reports/5.1.2@19.4.0.json").read_text())
     assert [f["decision"] for f in saved["reviewed"]] == ["approve", "reject", "edit"]
     assert "Rewritten by a person." in (door / "reports/5.1.2@19.4.0.md").read_text()
+
+    # The accepted findings can be asked for in the knowledge graph.
+    facts = graph.build()
+    assert graph.check(facts)[0]
+    problem = "The rule covers a closed door only. There is no else branch."
+    correction = "CR 0102: Correction on UnlockRequest received while the door is open"
+    assert graph.ask(facts, "fixed_findings") == [(problem, "5.1.2", correction, "19.5.0")]
 
     with pytest.raises(SystemExit, match="nothing to resume"):
         await agent.run(model, "5.1.2", "19.4.0", resume=True)

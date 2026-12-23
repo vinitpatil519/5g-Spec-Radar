@@ -20,7 +20,7 @@ LATER = ("alreadyOpen", "unlockDuration", "0102", "0103", "stay silent")  # word
 @pytest.fixture
 def door(tmp_path, monkeypatch):
     shutil.copytree(EXAMPLE, tmp_path, dirs_exist_ok=True)
-    for module in (spec, search, server):
+    for module in (spec, search, server, graph):
         monkeypatch.setattr(module, "DATA", tmp_path)
     monkeypatch.setattr(crs, "CHANGE_REQUESTS", tmp_path / "interim/change-requests.jsonl")
     monkeypatch.setattr(graph, "VERSIONS", ["j40", "j50"])

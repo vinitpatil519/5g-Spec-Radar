@@ -1,10 +1,10 @@
 search      questions             hit@5    MRR  nDCG@10
-BM25        plain (25)             0.24   0.13     0.17
+BM25        plain (25)             0.32   0.18     0.21
 BM25        identifier (15)        1.00   0.96     0.92
-BM25        all (40)               0.53   0.44     0.45
-embeddings  plain (25)             0.28   0.15     0.16
-embeddings  identifier (15)        0.80   0.72     0.72
-embeddings  all (40)               0.47   0.36     0.37
-combined    plain (25)             0.24   0.19     0.23
-combined    identifier (15)        1.00   0.93     0.92
-combined    all (40)               0.53   0.47     0.49
+BM25        all (40)               0.57   0.47     0.48
+embeddings  plain (25)             0.40   0.18     0.21
+embeddings  identifier (15)        0.80   0.71     0.72
+embeddings  all (40)               0.55   0.38     0.40
+combined    plain (25)             0.28   0.21     0.27
+combined    identifier (15)        1.00   0.87     0.88
+combined    all (40)               0.55   0.46     0.50
