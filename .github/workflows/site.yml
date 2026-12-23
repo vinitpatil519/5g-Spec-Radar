@@ -1,0 +1,47 @@
+name: site
+on:
+  push:
+    branches: [main]
+    paths: ["site/**", "scripts/site_data.py", "src/**", "evals/**", "examples/**", "uv.lock", ".github/workflows/site.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: site
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - run: uv sync --locked
+      # Every number on the page comes from the saved results in this repository.
+      - run: uv run python scripts/site_data.py
+      - run: npm ci
+        working-directory: site
+      - run: npm run build
+        working-directory: site
+      # Uses the page in a real browser before anybody else does.
+      - run: npm run smoke
+        working-directory: site
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site/dist
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

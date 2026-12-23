@@ -1,0 +1,17 @@
+5.1.2 Reception of the UnlockRequest
+Upon reception of the UnlockRequest message, the lock shall:
+1> start timer unlockTimer;
+1> if the door is closed:
+  2> release the bolt and store the acessCode;
+  2> send UnlockComplete as specified in 5.1.4;
+1> if unlockTimmer expires:
+  2> engage the bolt;
+    3> else:
+      4> send LockFailure;
+
+5.1.3 Locking
+The lock shall stop unlockTimer and engage the bolt.
+
+UnlockRequest ::= SEQUENCE { accessCode, unlockTimer }
+UnlockComplete ::= NULL
+LockFailure ::= NULL

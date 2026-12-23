@@ -32,6 +32,7 @@ from specradar.spec import (
     Clause,
     load,
     parse,
+    published,
     read_text,
     version_name,
 )
@@ -40,6 +41,7 @@ if TYPE_CHECKING:  # the website runs this file in the browser, without the down
     from specradar.crs import Change
 
 RESULTS = Path("evals/results/lint_history.csv")
+VERSIONS = Path("evals/results/versions.csv")
 LABELS = Path("evals/lint_labels.csv")
 
 NAME = re.compile(r"(?<![\w-])(?:[a-z]|Var[A-Z])[A-Za-z0-9]*(?:-[A-Za-z0-9]+)*(?![\w-])")
@@ -187,6 +189,9 @@ class Fate:
     last_seen: str
     removed_in: str = ""  # empty if the newest version of the release still has it
     how: str = ""
+    seen_on: str = ""  # the days on which these versions were published
+    removed_on: str = ""
+    fix: str = ""  # the defined name that was probably meant
 
 
 def release_branches() -> list[list[str]]:
@@ -202,17 +207,21 @@ def follow(branch: list[str]) -> list[Fate]:
     closed = []
     for code in branch:
         clauses = load(code)
+        names = known_names(clauses)
         # One name used in five clauses is one defect. Every orphan "else" is its own.
-        present = {(d.kind, d.name or d.text): d for d in reversed(defects(clauses))}
+        present = {(d.kind, d.name or d.text): d for d in reversed(defects(clauses, names))}
         for key in [key for key in open_now if key not in present]:
             fate, defect = open_now.pop(key)
             fate.removed_in = version_name(code)
             fate.how = how_removed(defect, clauses)
+            fate.removed_on = published(code)
             closed.append(fate)
         for key, defect in present.items():
             if key not in open_now:
                 version = version_name(code)
                 fate = Fate(defect.kind, defect.name, defect.clause, version, version)
+                fate.seen_on = published(code)
+                fate.fix = explain(defect, names)["fix"]
                 open_now[key] = (fate, defect)
             open_now[key][0].last_seen = version_name(code)
             open_now[key] = (open_now[key][0], defect)
@@ -286,8 +295,13 @@ def main() -> None:
             writer = csv.DictWriter(handle, list(Fate.__dataclass_fields__))
             writer.writeheader()
             writer.writerows(vars(f) for f in sorted(fates, key=lambda f: (f.kind, f.name)))
+        with VERSIONS.open("w", newline="") as handle:
+            days = [
+                (version_name(c), published(c)) for branch in release_branches() for c in branch
+            ]
+            csv.writer(handle).writerows([("version", "published"), *days])
         print_history(fates)
-        print(f"written to {RESULTS}")
+        print(f"{len(days)} versions, written to {RESULTS}")
         return
     if not arguments.source:
         parser.error("give a file or a version, or --history")

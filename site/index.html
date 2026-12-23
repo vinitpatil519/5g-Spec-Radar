@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SpecRadar: find mistakes in the 5G rulebook</title>
+    <meta name="description" content="SpecRadar reads 5G specifications, flags rules that are wrong or unclear, and checks whether 3GPP later fixed them. {{real}} real mistakes found in {{versions}} versions." />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; base-uri 'none'; form-action 'none'" />
+    <meta name="theme-color" content="#14237a" />
+    <meta property="og:title" content="SpecRadar: find mistakes in the 5G rulebook" />
+    <meta property="og:description" content="{{real}} real mistakes in {{versions}} versions of the standard. 3GPP fixed {{fixed}} of them later. Check your own text in the browser." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://vinitpatil519.github.io/5g-Spec-Radar/" />
+    <meta property="og:image" content="https://vinitpatil519.github.io/5g-Spec-Radar/preview.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <link rel="alternate" type="text/plain" href="./llms.txt" title="This page for AI agents" />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <a class="skip" href="#check">Skip to the checker</a>
+
+    <header class="bar">
+      <a class="brand" href="#top" aria-label="SpecRadar, to the top">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" /><circle cx="16" cy="16" r="6.5" /><path d="M16 16 25.2 6.8" /><circle class="blip" cx="22" cy="10" r="2.6" /></svg>
+        SpecRadar
+      </a>
+      <nav aria-label="Page">
+        <a href="#check">Check a text</a>
+        <a href="#agent">The agent</a>
+        <a href="#history">History</a>
+        <a href="https://github.com/vinitpatil519/5g-Spec-Radar">Code</a>
+      </nav>
+    </header>
+
+    <main id="human">
+      <section id="top" class="hero">
+        <div class="stage">
+          <canvas id="radar" tabindex="0" role="img" aria-label="A radar beam above a dome of {{real}} points. Each point is a real mistake in the 5G standard. Use the left and right arrow keys to go through them."></canvas>
+          <div class="readout" id="readout" aria-live="polite">
+            <strong></strong>
+            <span class="where"></span>
+            <span class="state"></span>
+          </div>
+          <div class="words">
+            <h1 aria-label="The 5G rulebook has mistakes. Point at one.">
+              <span class="line" aria-hidden="true">The 5G rulebook</span>
+              <span class="line" aria-hidden="true">has mistakes.</span>
+              <span class="line" aria-hidden="true">Point at one.</span>
+            </h1>
+            <p>SpecRadar found {{real}} in {{versions}} versions of the standard that phones and networks follow. 3GPP has fixed {{fixed}} so far.</p>
+            <div class="actions">
+              <a class="button" href="#check">Check your own text</a>
+              <button class="button quiet" type="button" id="another">Show another mistake</button>
+            </div>
+          </div>
+          <p class="above">One dot, one mistake.<br />The older it is,<br />the further out.</p>
+          <dl class="legend">
+            <div><dt class="open"></dt><dd>still there</dd></div>
+            <div><dt class="fixed"></dt><dd>fixed later</dd></div>
+          </dl>
+        </div>
+      </section>
+
+      <section id="check" class="sheet">
+        <div class="wrap">
+          <h2>Paste a rule. See what breaks.</h2>
+          <p class="lead">The real engine runs inside your browser. Your text never leaves your device.</p>
+          <div class="checker" id="checker">
+            <div class="editor">
+              <pre class="marks" id="marks" aria-hidden="true"></pre>
+              <textarea id="text" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Text to check"></textarea>
+              <div class="sweep" id="sweep" aria-hidden="true"></div>
+            </div>
+            <div class="results">
+              <p class="count" id="count" role="status"></p>
+              <ol id="results"></ol>
+              <button class="button" type="button" id="fixall" hidden>Fix all</button>
+              <button class="button quiet" type="button" id="back" hidden>Back to the example</button>
+            </div>
+          </div>
+          <div class="drop" id="drop">
+            <p><strong>Have a whole specification?</strong> Drop a .docx or .zip from 3GPP here. The whole 5G radio rulebook takes about 20 seconds on a laptop.</p>
+            <label class="button quiet">Choose a file<input type="file" id="file" accept=".docx,.zip,.txt,.md" /></label>
+          </div>
+        </div>
+      </section>
+
+      <section id="agent" class="sheet agent">
+        <div class="wrap">
+          <h2>Some rules need judgement.</h2>
+          <p class="lead">Two products can follow the same sentence and still disagree. An AI agent looks for such sentences. You decide if it is right.</p>
+          <div class="story">
+            <ol class="steps" id="steps">
+              <li data-step="read"><h3>It reads one clause</h3><p>This one is made up: a smart lock that opens after a request from a phone.</p></li>
+              <li data-step="quote"><h3>It must quote what worries it</h3><p>Four worries, each tied to exact words. No quote, no claim.</p></li>
+              <li data-step="drop"><h3>Code checks every quote</h3><p>One quote is not in the text. The model invented it, so it is gone before anyone reads it.</p></li>
+              <li data-step="challenge"><h3>A second pass tries to prove it wrong</h3><p>Another clause already answers one of the worries. That one is a false alarm.</p></li>
+              <li data-step="history"><h3>Only now may it look at the future</h3><p>The findings are saved first. Then it searches later corrections, and finds a fix for one.</p></li>
+              <li data-step="review"><h3>You decide</h3><p>Nothing goes into the report without a person.</p></li>
+            </ol>
+            <div class="desk" id="desk">
+              <div class="page" id="page"></div>
+              <div class="card" id="card" aria-live="polite"></div>
+            </div>
+          </div>
+          <p class="note">This is a recorded run. The model's answers were written by hand for this example, and everything else is the real program. On real clauses it runs with your own API key.</p>
+        </div>
+      </section>
+
+      <section id="history" class="chamber">
+        <div class="wrap">
+          <h2>Six years of small mistakes.</h2>
+          <p class="lead">Each line is one mistake, from the day it was published to the day it was fixed. Drag the day. While the agent hunts, it sees nothing to the right of it.</p>
+          <p class="today" id="today" role="status"></p>
+          <div class="chart" id="chart">
+            <canvas id="lines" aria-hidden="true"></canvas>
+            <div class="years" id="years" aria-hidden="true"></div>
+            <input type="range" id="day" aria-label="Day" />
+            <div class="readout" id="lineread" aria-hidden="true"><strong></strong><span class="where"></span><span class="state"></span></div>
+          </div>
+          <div class="known">
+            <h3>What is measured, and what is not</h3>
+            <table>
+              <tbody>
+                <tr><th scope="row">Flagged places judged to be real mistakes</th><td>{{real}} of {{flagged}}</td><td>{{realShare}}</td></tr>
+                <tr><th scope="row">Of those, removed by 3GPP later</th><td>{{fixed}} of {{real}}</td><td>{{fixedShare}}</td></tr>
+                <tr><th scope="row">Later corrections the agent can see while it hunts</th><td>0 of {{hidden}}</td><td></td></tr>
+                <tr><th scope="row">Unclear rules the agent finds</th><td>Not measured yet</td><td>The test is ready: {{cases}} corrections that 3GPP approved after the model's training ended.</td></tr>
+              </tbody>
+            </table>
+            <p class="note">Ranges are 95% intervals. Claude, an AI model, judged each flagged place by reading the text around it. No person has confirmed its verdicts yet, and no 3GPP expert has seen them. Most mistakes are wrong names. None looks like a security problem.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="use" class="chamber use">
+        <div class="wrap">
+          <h2>One command. No key.</h2>
+          <div class="tabs" role="tablist" aria-label="Ways to use it">
+            <button role="tab" type="button" id="tab-try" aria-controls="command" aria-selected="true">Try it</button>
+            <button role="tab" type="button" id="tab-check" aria-controls="command" aria-selected="false" tabindex="-1">Check a file</button>
+            <button role="tab" type="button" id="tab-claude" aria-controls="command" aria-selected="false" tabindex="-1">Claude Code</button>
+            <button role="tab" type="button" id="tab-build" aria-controls="command" aria-selected="false" tabindex="-1">Your build</button>
+          </div>
+          <div class="command" id="command" role="tabpanel" aria-labelledby="tab-try">
+            <code id="code"></code>
+            <button class="button" type="button" id="copy">Copy</button>
+          </div>
+          <p class="lead" id="codenote"></p>
+          <p class="note">uvx comes with <a href="https://docs.astral.sh/uv/">uv</a>, a free tool that runs Python programs.</p>
+        </div>
+        <footer class="wrap">
+          <p><a href="https://github.com/vinitpatil519/5g-Spec-Radar">Code and method on GitHub</a> <a href="./mistakes.csv" download>Every mistake as CSV</a> <a href="./llms.txt">This page as text</a></p>
+          <p class="note">Specification text belongs to 3GPP, and none of it is on this page. SpecRadar is a personal project, not connected to 3GPP.</p>
+        </footer>
+      </section>
+    </main>
+
+    <section id="ai" class="ai" hidden aria-label="This page for AI agents">
+      <div class="aibar">
+        <p>The same facts without the show. Give this to your AI agent.</p>
+        <button class="button" type="button" id="copyai">Copy all</button>
+      </div>
+      <pre id="aitext" tabindex="0"></pre>
+    </section>
+
+    <div class="audience" role="group" aria-label="Who is reading">
+      <button type="button" id="asHuman" aria-pressed="true">Human</button>
+      <button type="button" id="asAi" aria-pressed="false">AI</button>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

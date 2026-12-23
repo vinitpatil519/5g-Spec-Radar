@@ -1,0 +1,58 @@
+# SpecRadar
+
+> SpecRadar reads a 5G specification, flags rules that are unclear, and checks if 3GPP later fixed them.
+> It is a Python project: a LangGraph agent, an MCP server, a knowledge graph and an evaluation.
+> Everything on this page comes from files in the repository.
+
+Repository: https://github.com/vinitpatil519/5g-Spec-Radar
+
+## Try it
+
+No API key and no account are needed for the first two.
+
+    uvx --from git+https://github.com/vinitpatil519/5g-Spec-Radar specradar demo
+    uvx --from git+https://github.com/vinitpatil519/5g-Spec-Radar specradar check rules.txt
+    uvx --from git+https://github.com/vinitpatil519/5g-Spec-Radar specradar check 19.5.0
+
+- `demo` runs the whole agent on a small made-up specification. The model's answers are written by hand, everything else is real.
+- `check` finds wrong names, dead references and an "else" without its "if" in a text file, a .docx or a version of TS 38.331. It prints file:line like a compiler and returns 1 if it finds something.
+- `hunt CLAUSE VERSION` runs the agent on a real clause. It needs ANTHROPIC_API_KEY.
+
+## Use it from an agent (MCP)
+
+    claude mcp add specradar -- uvx --from git+https://github.com/vinitpatil519/5g-Spec-Radar specradar serve
+
+Tools:
+- get_clause(clause, version): the text, with the nesting of its conditions
+- diff_versions(clause, old, new): added and removed lines
+- find_crs(clause, after): corrections that changed the clause
+- trace_references(clause, version): clauses, timers and messages it mentions
+
+Errors start with not_found, bad_input or source_unavailable. An empty list always means "nothing there", never "something failed".
+
+## How the agent works
+
+load, hunt, check quotes, challenge, check history, human review, report.
+
+- The model proposes a gap (no rule for a case) or a fork (two readings), always with a quote.
+- Code drops every finding whose quote is not in the clause word for word.
+- A second step tries to disprove each finding with other clauses.
+- Only after the findings are saved may the agent look at later corrections.
+- A person approves, edits or rejects each finding. A stopped run can continue later.
+- While hunting, the tools refuse everything published after the version under review.
+
+## Measured without a model
+
+- {flagged} places flagged in {versions} versions of TS 38.331 ({firstDay} to {lastDay}). Claude, an AI model, read the text around each one and judged {real} to be real mistakes. A person has not confirmed that yet.
+- 3GPP removed {fixed} of the {real} in a later version. {open} are still in the newest version of their release.
+- Most are wrong names. None looks like a security problem.
+
+## Not measured yet
+
+How many unclear rules the agent finds. The test is ready and was fixed before any run: {cases} of the {corrections} corrections that 3GPP approved after the model's training data ends. The excluded ones are listed with their reasons in evals/final_test.csv.
+
+## Limits
+
+- No 3GPP expert has checked the results.
+- A clause without a correction can still be unclear.
+- Specification text is copyrighted by 3GPP and is not in the repository.

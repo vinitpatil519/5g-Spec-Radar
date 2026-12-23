@@ -1,0 +1,8 @@
+node_modules/
+dist/
+# written by scripts/site_data.py and scripts/engine.mjs
+src/data/
+public/engine/
+public/pyodide/
+public/llms.txt
+public/mistakes.csv
