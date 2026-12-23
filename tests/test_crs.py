@@ -1,7 +1,7 @@
 import pytest
 from docx_builder import cover, new_document, track, zipped
 
-from specradar.crs import BadChangeRequest, Change, read, split_clauses
+from specradar.crs import BadChangeRequest, Change, place, read, resolve, split_clauses
 
 ROW = {
     "CR number": "0042",
@@ -43,9 +43,9 @@ def test_reads_cover_and_changes():
     assert request.consequences == "Doors stay open."
     assert request.clauses_affected == ["5.1", "6.2.2"]
     assert request.changes == [
-        Change("5.1", "1> stop D100", "1> stop D100, if running"),
-        Change("5.1", "", "1> ring the bell."),
-        Change("6.2.2/DoorMessage", "obsolete text", ""),
+        Change("5.1", "1> stop D100", "1> stop D100, if running", after="1> unchanged;"),
+        Change("5.1", "", "1> ring the bell.", after="1> stop D100"),
+        Change("6.2.2/DoorMessage", "obsolete text", "", after="– DoorMessage"),
     ]
 
 
@@ -68,3 +68,39 @@ def test_split_clauses():
     assert split_clauses("5.3.5.1, 5.3.7.2 and 6.3.2; 5.5a.1, A.4.3, SIB1") == [
         "5.3.5.1", "5.3.7.2", "6.3.2", "5.5a.1", "A.4.3",
     ]  # fmt: skip
+
+
+@pytest.mark.parametrize(
+    ("printed", "expected"),
+    [
+        ("5.1", "5.1"),
+        ("5.9", None),
+        ("6.2.2/DoorMessage", "6.2.2/DoorMessage"),
+        ("DoorMessage", "6.2.2/DoorMessage"),
+        ("5.1/DoorMessage", "6.2.2/DoorMessage"),  # the CR left out the real parent heading
+        ("Shared", None),  # two clauses have this name
+        ("", None),
+    ],
+)
+def test_resolve(printed, expected):
+    clauses = ["5.1", "6.2.2/DoorMessage", "6.3/Shared", "6.4/Shared"]
+    assert resolve(printed, clauses) == expected
+
+
+@pytest.mark.parametrize(
+    ("change", "clause"),
+    [
+        (Change("5.1", "1> stop timer T900, if running;", "x"), "5.1"),
+        (Change("", "1> stop timer T900, if running;", "x"), "5.1"),  # no heading at all
+        (Change("5.1", "2> ring the bell three times;", "x"), "5.2"),  # heading left out
+        (Change("5.1", "", "new", after="2> ring the bell three times;"), "5.2"),
+        (Change("5.1", "1> in both clauses, word for word;", "x"), "5.1"),
+        (Change("", "1> in both clauses, word for word;", "x"), ""),
+    ],
+)
+def test_place(change, clause):
+    texts = {
+        "5.1": "1>stoptimerT900,ifrunning;1>inbothclauses,wordforword;",
+        "5.2": "2>ringthebellthreetimes;1>inbothclauses,wordforword;",
+    }
+    assert place([change], texts)[0].clause == clause

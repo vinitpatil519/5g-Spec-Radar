@@ -85,17 +85,6 @@ def message_names(clauses: Iterable[str]) -> set[str]:
     return {n.split("/", 1)[1] for n in clauses if n.startswith("6.2.2/")}
 
 
-def resolve(name: str, clauses: Iterable[str]) -> str | None:
-    """Match a clause as printed in a CR to a clause of the spec, or None if it is unclear."""
-    clauses = set(clauses)
-    if name in clauses:
-        return name
-    if name[:1].isdigit() and "/" not in name:
-        return None  # a clause number that this version does not have
-    matches = [c for c in clauses if c.endswith("/" + name.rsplit("/", 1)[-1])]
-    return matches[0] if len(matches) == 1 else None
-
-
 def clause_node(number: str, version: str) -> URIRef:
     return ITEM[f"clause/{version}/{quote(number, safe='/')}"]
 
@@ -152,7 +141,7 @@ def add_change_request(graph: Graph, request: crs.ChangeRequest) -> None:
     graph.add((node, SR.appliedIn, ITEM[f"version/{request.version_to}"]))
     named = {change.clause for change in request.changes if change.clause}
     for name in named or set(request.clauses_affected):
-        if number := resolve(name, clauses):
+        if number := crs.resolve(name, clauses):
             graph.add((node, SR.affectsClause, clause_node(number, request.version_from)))
 
 

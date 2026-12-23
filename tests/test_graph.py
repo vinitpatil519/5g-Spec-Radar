@@ -41,23 +41,6 @@ def test_timer_actions(text, expected):
     assert set(g.timer_actions([Line("rule", 1, text)])) == expected
 
 
-@pytest.mark.parametrize(
-    ("printed", "expected"),
-    [
-        ("5.1", "5.1"),
-        ("5.9", None),
-        ("6.2.2/DoorMessage", "6.2.2/DoorMessage"),
-        ("DoorMessage", "6.2.2/DoorMessage"),
-        ("5.1/DoorMessage", "6.2.2/DoorMessage"),  # the CR left out the real parent heading
-        ("Shared", None),  # two clauses have this name
-        ("", None),
-    ],
-)
-def test_resolve(printed, expected):
-    clauses = ["5.1", "6.2.2/DoorMessage", "6.3/Shared", "6.4/Shared"]
-    assert g.resolve(printed, clauses) == expected
-
-
 def clause(number, *rules, parent=None):
     return Clause(
         number, "Doors", parent, "x", f"{number} Doors", [Line("rule", 1, r) for r in rules]

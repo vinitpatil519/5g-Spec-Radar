@@ -5,13 +5,15 @@ Usage: python -m specradar.crs            # everything in scope, cached
 """
 
 import csv
+import gc
 import io
 import json
 import re
 import sys
 import zipfile
 from collections import Counter
-from dataclasses import asdict, dataclass, field
+from collections.abc import Iterable, Mapping
+from dataclasses import asdict, dataclass, field, replace
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -23,12 +25,15 @@ from specradar.download import FTP, NotFound, SourceUnavailable, fetch, tdoc_url
 from specradar.spec import (
     DATA,
     NUMBER,
+    clauses_path,
     heading_level,
     paragraph_text,
     split_heading,
     style_names,
     style_of,
+    version_code,
 )
+from specradar.spec import load as load_spec
 
 # Everything dated after this day is unseen by the main model (claude-haiku-5-5, June 2026).
 MODEL_CUTOFF = "2026-06-30"
@@ -43,9 +48,10 @@ FAILURES = DATA / "interim/change-request-failures.csv"
 
 @dataclass(frozen=True)
 class Change:
-    clause: str  # as printed in the CR: a clause number, or the name of an unnumbered heading
+    clause: str  # as printed in the CR, or corrected by place() when the CR left the heading out
     old: str  # empty when the paragraph is new
     new: str  # empty when the paragraph was removed
+    after: str = ""  # the last paragraph before it that was already there
 
 
 @dataclass
@@ -116,7 +122,7 @@ def split_clauses(text: str) -> list[str]:
 def read_changes(document: Any, start: int) -> list[Change]:
     names = style_names(document)
     changes: list[Change] = []
-    clause, parent = "", None
+    clause, parent, before = "", None, ""
     for block in list(document.element.body)[start:]:
         for paragraph in block.iter(qn("w:p")) if block.tag == qn("w:tbl") else [block]:
             if paragraph.tag != qn("w:p"):
@@ -133,8 +139,49 @@ def read_changes(document: Any, start: int) -> list[Change]:
                 else:
                     clause = f"{parent}/{title}" if parent else title
             if old != new:
-                changes.append(Change(clause, old, new))
+                changes.append(Change(clause, old, new, before))
+            before = old or before
     return changes
+
+
+def resolve(name: str, clauses: Iterable[str]) -> str | None:
+    """Match a clause as printed in a CR to a clause of the spec, or None if it is unclear."""
+    clauses = set(clauses)
+    if name in clauses:
+        return name
+    if name[:1].isdigit() and "/" not in name:
+        return None  # a clause number that this version does not have
+    matches = [c for c in clauses if c.endswith("/" + name.rsplit("/", 1)[-1])]
+    return matches[0] if len(matches) == 1 else None
+
+
+@lru_cache(maxsize=1)
+def pages(code: str) -> dict[str, str]:
+    """Clause texts of one version without spaces, because Word files use spaces freely."""
+    return {number: "".join(clause.text.split()) for number, clause in load_spec(code).items()}
+
+
+def place(changes: list[Change], texts: Mapping[str, str]) -> list[Change]:
+    """Name the clause each change is really in.
+
+    Authors often show only part of a clause and leave its heading out. The old text, or the text
+    just before an addition, tells where the change belongs.
+    """
+
+    def containing(text: str) -> set[str]:
+        wanted = "".join(text.split())
+        if len(wanted) < 15:  # "OPTIONAL," is everywhere and says nothing about the place
+            return set()
+        return {number for number, page in texts.items() if wanted in page}
+
+    placed = []
+    for change in changes:
+        named = resolve(change.clause, texts)
+        found = containing(change.old) or containing(change.after)
+        if named not in found and len(found) == 1:
+            named = found.pop()
+        placed.append(replace(change, clause=named or change.clause))
+    return placed
 
 
 def database_rows() -> list[dict[str, str]]:
@@ -232,6 +279,11 @@ def main() -> None:
             failures.append((row["CR number"], type(error).__name__, str(error)))
         except zipfile.BadZipFile as error:
             failures.append((row["CR number"], "BadZipFile", str(error)))
+        gc.collect()  # a Word document is a reference cycle of about 5 MB; do not let them pile up
+    for request in sorted(requests, key=lambda r: r.version_from):
+        code = version_code(request.version_from)
+        if clauses_path(code).exists():
+            request.changes = place(request.changes, pages(code))
     print(f"{len(rows)} change requests wanted, {len(requests)} read, {len(failures)} failed")
     for kind, count in Counter(kind for _, kind, _ in failures).most_common():
         print(f"  {kind}: {count}")
