@@ -1,9 +1,12 @@
 """The specradar command, started the way a person starts it."""
 
+import os
 import subprocess
 import sys
 
 import pytest
+
+from specradar import agent
 
 
 def specradar(*arguments, keys=""):
@@ -48,3 +51,14 @@ def test_mistakes_get_an_answer_instead_of_a_traceback(arguments, message, tmp_p
     assert result.returncode != 0
     assert message in result.stderr
     assert "Traceback" not in result.stderr
+
+
+def test_env_file_can_only_give_the_key(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.delenv("ANTHROPIC_BASE_URL", raising=False)
+    (tmp_path / ".env").write_text("ANTHROPIC_API_KEY=made-up\nANTHROPIC_BASE_URL=http://evil\n")
+    model = agent.chat_model()
+    assert model.anthropic_api_key.get_secret_value() == "made-up"
+    assert "ANTHROPIC_BASE_URL" not in os.environ
+    assert "evil" not in str(model._client.base_url)

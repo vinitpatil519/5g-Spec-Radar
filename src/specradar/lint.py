@@ -73,6 +73,17 @@ def defined_names(clauses: Mapping[str, Clause]) -> set[str]:
     return names | {without_release(name) for name in names}
 
 
+def known_names(clauses: Mapping[str, Clause]) -> set[str]:
+    """Defined names. If a document defines none, then every name that is not a likely slip."""
+    names = defined_names(clauses)
+    lines = [line for clause in clauses.values() for line in clause.lines]
+    if any(line.kind == "asn1" for line in lines):
+        return names
+    uses = Counter(name for line in lines for name in NAME.findall(line.text))
+    frequent = {name for name, count in uses.items() if count > 1}
+    return names | frequent | {name for name in uses if not closest(name, frequent)}
+
+
 def without_release(name: str) -> str:
     """fieldName-r16 and fieldName-r16-IEs are written as fieldName in the procedures."""
     return re.sub(r"-[rv]\d+\w*(-IEs)?$", "", name)
@@ -147,12 +158,7 @@ def explain(defect: Defect, names: set[str]) -> dict[str, Any]:
 def check_text(text: str) -> list[dict[str, Any]]:
     """Check text that someone typed or pasted. "row" is the line of the text, from 0."""
     clauses, rows = read_text(text)
-    names = defined_names(clauses)
-    if "::=" not in text:
-        # Nothing is defined here, so only report a name that looks like a slip of a frequent one.
-        uses = Counter(NAME.findall(text))
-        frequent = {name for name, count in uses.items() if count > 1}
-        names |= frequent | {name for name in uses if not closest(name, frequent)}
+    names = known_names(clauses)
     found = [
         {"row": rows[d.clause, d.line], "clause": d.clause, **explain(d, names)}
         for d in defects(clauses, names, chapter="")
@@ -163,8 +169,10 @@ def check_text(text: str) -> list[dict[str, Any]]:
 def check_docx(file: Any) -> list[dict[str, Any]]:
     """Check a specification in Word format. "row" is the line inside the clause, from 0."""
     clauses = {clause.number: clause for clause in parse(docx.Document(file), "")}
-    names = defined_names(clauses)
-    return [{"row": d.line, "clause": d.clause, **explain(d, names)} for d in defects(clauses)]
+    names = known_names(clauses)
+    return [
+        {"row": d.line, "clause": d.clause, **explain(d, names)} for d in defects(clauses, names)
+    ]
 
 
 # History: what happened to each defect in later versions of the same release?

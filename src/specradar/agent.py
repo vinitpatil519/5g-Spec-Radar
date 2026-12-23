@@ -18,7 +18,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated, Any, Literal, TypedDict
 
-from dotenv import load_dotenv
+from dotenv import dotenv_values
 from langchain_anthropic import ChatAnthropic
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, SystemMessage
@@ -30,7 +30,7 @@ from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 from langgraph.types import Command, RetryPolicy, Send, interrupt
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel, SecretStr, ValidationError
 from rich.console import Console
 from rich.markdown import Markdown
 from rich.markup import escape
@@ -99,14 +99,17 @@ def label(answered: bool, fixed_by: str | None) -> Label:
 
 
 def chat_model(name: str = MODEL) -> BaseChatModel:
-    load_dotenv(".env")
-    if not os.environ.get("ANTHROPIC_API_KEY"):
+    # Only this one value is taken from .env: a file in the current folder must not be able to
+    # change other settings, such as where requests are sent.
+    key = os.environ.get("ANTHROPIC_API_KEY") or dotenv_values(".env").get("ANTHROPIC_API_KEY")
+    if not key:
         raise SystemExit(
             "No API key found. Copy .env.example to .env and put your key there.\n"
             "To look around without a key: specradar demo"
         )
     return ChatAnthropic(
         model_name=name,
+        api_key=SecretStr(key),
         max_tokens_to_sample=16_000,
         output_config={"effort": "medium"},
         max_retries=4,
@@ -123,7 +126,7 @@ async def open_tools(as_of: str | None) -> AsyncIterator[list[BaseTool]]:
         "transport": "stdio",
         "command": sys.executable,
         "args": ["-m", "specradar.server", *guard],
-        "env": {**os.environ, "SPECRADAR_DATA": str(spec.DATA)},
+        "env": {"SPECRADAR_DATA": str(spec.DATA)},  # the server never gets the API key
     }
     try:
         async with create_session(connection) as session:
