@@ -174,6 +174,34 @@ async def ask[Answer: BaseModel](
     raise ModelFailed(f"{step}: no answer after {MAX_TOOL_ROUNDS} tool rounds")
 
 
+async def find_fix(
+    model: BaseChatModel, finding: dict[str, Any], corrections: list[dict[str, Any]]
+) -> tuple[dict[str, Any] | None, list[dict[str, Any]]]:
+    """The correction that fixes this finding, if any. A match without a real quote is ignored."""
+    if not corrections:
+        return None, []
+    shown = {key: finding[key] for key in prompts.Finding.model_fields}
+    result, usage = await ask(
+        model,
+        "history",
+        prompts.Match,
+        prompts.HISTORY,
+        f"The finding:\n{json.dumps(shown, indent=1, ensure_ascii=False)}\n\n"
+        f"Later corrections:\n{json.dumps(corrections, indent=1, ensure_ascii=False)}",
+    )
+    correction = next((c for c in corrections if c["number"] == result.correction), None)
+    if not correction:
+        return None, usage
+    source = [correction["reason"], *(change["new"] for change in correction["changes"])]
+    if not is_quoted(result.quote, "\n".join(source)):
+        return None, usage
+    return {
+        "correction": correction["number"],
+        "applied_in": correction["applied_in"],
+        "explanation": result.explanation,
+    }, usage
+
+
 # The workflow
 
 
@@ -230,13 +258,14 @@ def build(
     async def challenge(state: State) -> State:
         """Try to disprove one finding. LangGraph runs one copy of this step per finding."""
         finding = state["findings"][0]
+        claim = {key: value for key, value in finding.items() if key != "id"}
         result, usage = await ask(
             model,
             "challenge",
             prompts.Challenge,
             prompts.CHALLENGE,
             f"Version: {state['version']}\n\n<clause>\n{state['text']}\n</clause>\n\n"
-            f"The claim:\n{json.dumps(without_id(finding), indent=1, ensure_ascii=False)}",
+            f"The claim:\n{json.dumps(claim, indent=1, ensure_ascii=False)}",
             hunting_tools,
         )
         # The challenge must prove its case too: a rebuttal without a real quote does not count.
@@ -257,31 +286,12 @@ def build(
         day = spec.published(spec.version_code(state["version"]))
         async with open_tools(as_of=None) as tools:
             found = json.loads(await use(tools, "find_crs", clause=state["clause"], after=day))
-        corrections = {c["number"]: c for c in found["found"]}
         matches, usage = [], []
-        for finding in state["findings"] if corrections else []:
-            result, used = await ask(
-                model,
-                "history",
-                prompts.Match,
-                prompts.HISTORY,
-                f"The finding:\n{json.dumps(without_id(finding), indent=1, ensure_ascii=False)}\n\n"
-                f"Later corrections:\n{json.dumps(found['found'], indent=1, ensure_ascii=False)}",
-            )
+        for finding in state["findings"]:
+            match, used = await find_fix(model, finding, found["found"])
             usage += used
-            correction = corrections.get(result.correction)
-            if correction and is_quoted(
-                result.quote,
-                "\n".join([correction["reason"], *(c["new"] for c in correction["changes"])]),
-            ):
-                matches.append(
-                    {
-                        "id": finding["id"],
-                        "correction": correction["number"],
-                        "applied_in": correction["applied_in"],
-                        "explanation": result.explanation,
-                    }
-                )
+            if match:
+                matches.append({"id": finding["id"], **match})
         return {"matches": matches, "usage": usage}
 
     def labelled(state: State) -> list[dict[str, Any]]:
@@ -341,10 +351,6 @@ def build(
     graph.add_edge("human_review", "report")
     graph.add_edge("report", END)
     return graph.compile(checkpointer=checkpointer)
-
-
-def without_id(finding: dict[str, Any]) -> dict[str, Any]:
-    return {key: value for key, value in finding.items() if key != "id"}
 
 
 def check_decisions(decisions: Any, ids: list[str]) -> str:

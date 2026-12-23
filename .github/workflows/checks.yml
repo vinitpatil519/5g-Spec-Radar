@@ -14,3 +14,5 @@ jobs:
       - run: uv run mypy
       # No 3GPP text and no API key are needed: the tests use made-up clauses.
       - run: uv run pytest -q
+      # Saved results only. No model and no specification text is needed for this.
+      - run: uv run python -m specradar.evaluate score --check

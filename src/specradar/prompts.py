@@ -36,6 +36,13 @@ events happen together, if a stored value is missing or left over from before?
 Report at most {MAX_FINDINGS} findings, the most harmful first. Reporting none is a good answer for
 a clear clause. For each finding, copy the quote from the clause exactly, character by character."""
 
+# The simple systems that SpecRadar is compared with. One prompt, same limit, same answer format.
+PLAIN = f"""\
+You are an expert in the 5G RRC specification (3GPP TS 38.331). Find rules in the given clause that
+are incomplete or ambiguous, so that two correct products could behave differently.
+Report at most {MAX_FINDINGS} findings, the most harmful first. An empty list is allowed.
+For each finding, copy the quote from the clause exactly."""
+
 CHALLENGE = f"""\
 A colleague claims that a rule in the 5G RRC specification (3GPP TS 38.331) is unclear.
 Try to prove them wrong. Look for text that already answers the case.
