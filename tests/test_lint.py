@@ -4,6 +4,7 @@ import re
 import pytest
 
 from specradar import lint
+from specradar.crs import Change
 from specradar.spec import Clause, Line
 
 
@@ -86,3 +87,11 @@ def test_saved_results_hold_no_specification_text():
         rows = list(csv.DictReader(handle))
     allowed = re.compile(r"[\w./-]*( \(\d\))?")  # names and numbers; "5.5a (2)" is a clause
     assert rows and all(allowed.fullmatch(value) for row in rows for value in row.values())
+
+
+def test_a_correction_removes_a_defect_only_if_the_wrong_name_is_gone():
+    defects = lint.defects(spec("1> start dorTimer;", "1> stop belTimer;"))
+    fixed = Change("5.1", "1> start dorTimer;", "1> start doorTimer;")
+    moved = Change("5.1", "1> stop belTimer;", "2> stop belTimer;")
+    elsewhere = Change("5.2", "1> stop belTimer;", "1> stop bellTimer;")
+    assert [d.name for d in lint.removed_by([fixed, moved, elsewhere], defects)] == ["dorTimer"]

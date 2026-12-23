@@ -1,0 +1,4 @@
+corrections that remove a defect flagged without a model
+  final_test  1/37 = 3% (0% to 14%)
+  left out    1/9 = 11% (2% to 44%)
+  older       14/215 = 7% (4% to 11%)

@@ -19,6 +19,7 @@ from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
+from specradar.crs import Change
 from specradar.spec import DATA, NUMBER, Clause, load, version_code, version_name
 
 RESULTS = Path("evals/results/lint_history.csv")
@@ -161,6 +162,25 @@ def how_removed(defect: Defect, clauses: Mapping[str, Clause]) -> str:
 
 def history() -> list[Fate]:
     return [fate for branch in release_branches() for fate in follow(branch)]
+
+
+def removed_by(changes: list[Change], found: list[Defect]) -> list[Defect]:
+    """The defects whose wrong name or reference one of these changes takes out."""
+
+    def has(text: str, name: str) -> bool:
+        return re.search(rf"(?<![\w.-]){re.escape(name)}(?![\w-])", text) is not None
+
+    return [
+        defect
+        for defect in found
+        if defect.name
+        and any(
+            change.clause == defect.clause
+            and has(change.old, defect.name)
+            and not has(change.new, defect.name)
+            for change in changes
+        )
+    ]
 
 
 def print_history(fates: list[Fate]) -> None:
