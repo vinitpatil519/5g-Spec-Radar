@@ -1,0 +1,6 @@
+check              flagged   real  removed later  still there
+undefined_name         137    133             83           50
+undefined_clause         4      4              2            2
+orphan_else              3      3              2            1
+all                    144    140             87           53
+written to evals/results/lint_history.csv
