@@ -30,8 +30,17 @@ def tokens(text: str) -> list[str]:
     return [word.lower() for word in words + parts]
 
 
-def chunks(clause: Clause) -> list[str]:
-    """Pieces that fit the embedding model. Each one repeats the heading for context."""
+def title_path(clause: Clause, clauses: dict[str, Clause]) -> str:
+    """'RRC connection re-establishment > T311 expiry': alone, the last title says too little."""
+    titles = [clause.title]
+    while clause.parent:
+        clause = clauses[clause.parent]
+        titles.append(clause.title)
+    return " > ".join(reversed(titles[:-1] or titles))  # the chapter title is the same for all
+
+
+def chunks(clause: Clause, path: str) -> list[str]:
+    """Pieces that fit the embedding model. Each one repeats the titles for context."""
     pieces, current = [], ""
     for line in clause.text.splitlines():
         if current and len(current) + len(line) > CHUNK_CHARS:
@@ -39,7 +48,7 @@ def chunks(clause: Clause) -> list[str]:
             current = ""
         current += line.strip() + "\n"
     pieces.append(current)
-    return [f"{clause.heading}\n{piece}" for piece in pieces]
+    return [f"{path}\n{piece}" for piece in pieces]
 
 
 def searchable(code: str) -> list[Clause]:
@@ -50,8 +59,8 @@ def searchable(code: str) -> list[Clause]:
 @lru_cache(maxsize=2)
 def _bm25(code: str) -> tuple[BM25Okapi, list[str]]:
     clauses = searchable(code)
-    # The heading counts three times: it says best what a clause is about.
-    corpus = [tokens(f"{c.heading} " * 3 + c.text) for c in clauses]
+    # The titles count three times: they say best what a clause is about.
+    corpus = [tokens(f"{title_path(c, load(code))} " * 3 + c.text) for c in clauses]
     return BM25Okapi(corpus), [c.number for c in clauses]
 
 
@@ -66,9 +75,13 @@ def keyword_search(code: str, question: str, limit: int = 10) -> Ranking:
 def _collection(code: str) -> chromadb.Collection:
     client = chromadb.PersistentClient(str(DATA / "interim/chroma"))
     collection = client.get_or_create_collection(
-        f"spec-{code}", configuration={"hnsw": {"space": "cosine"}}
+        f"titles-{code}", configuration={"hnsw": {"space": "cosine"}}
     )
-    pieces = [(c.number, i, text) for c in searchable(code) for i, text in enumerate(chunks(c))]
+    pieces = [
+        (c.number, i, text)
+        for c in searchable(code)
+        for i, text in enumerate(chunks(c, title_path(c, load(code))))
+    ]
     if collection.count() != len(pieces):  # first use, or an interrupted build
         for start in range(0, len(pieces), 64):
             batch = pieces[start : start + 64]

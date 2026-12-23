@@ -12,9 +12,17 @@ def test_tokens_split_identifiers_and_keep_them_whole():
 def test_chunks_repeat_the_heading_and_lose_nothing():
     lines = [Line("rule", 1, f"1> rule number {i} {'x' * 100}") for i in range(30)]
     clause = Clause("5.1", "Doors", None, "1", "5.1 Doors", lines)
-    pieces = search.chunks(clause)
-    assert len(pieces) > 1 and all(p.startswith("5.1 Doors\n") for p in pieces)
+    pieces = search.chunks(clause, "House > Doors")
+    assert len(pieces) > 1 and all(p.startswith("House > Doors\n") for p in pieces)
     assert all(any(line.text in piece for piece in pieces) for line in lines)
+
+
+def test_title_path_names_the_procedure_but_not_the_chapter():
+    chapter = Clause("5", "Procedures", None, "1", "5 Procedures")
+    house = Clause("5.1", "House", "5", "1", "5.1 House")
+    door = Clause("5.1.1", "Expiry", "5.1", "1", "5.1.1 Expiry")
+    clauses = {c.number: c for c in (chapter, house, door)}
+    assert search.title_path(door, clauses) == "House > Expiry"
 
 
 def test_combined_search_rewards_agreement(monkeypatch):
