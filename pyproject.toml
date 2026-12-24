@@ -3,6 +3,8 @@ name = "specradar"
 version = "0.0.1"
 description = "Finds unclear rules in 5G specifications and checks whether 3GPP later fixed them"
 requires-python = ">=3.12,<3.13"
+license = "MIT"
+license-files = ["LICENSE"]
 dependencies = [
     "chromadb",
     "httpx",

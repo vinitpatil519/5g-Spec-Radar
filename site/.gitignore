@@ -4,5 +4,6 @@ dist/
 src/data/
 public/engine/
 public/pyodide/
+public/licenses.txt
 public/llms.txt
 public/mistakes.csv

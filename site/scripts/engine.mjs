@@ -20,4 +20,21 @@ if (!existsSync(wheel)) {
   if (hash !== lxml.sha256) throw new Error("lxml: the file is not the expected one");
   writeFileSync(wheel, bytes);
 }
+
+// The site hands out parts made by others. Each one keeps its licence.
+const licence = (name) => `${name}\n\n${readFileSync(`node_modules/${name}/LICENSE`, "utf8")}`;
+writeFileSync(
+  "public/licenses.txt",
+  [
+    `SpecRadar\n\n${readFileSync("../LICENSE", "utf8")}`,
+    ...["three", "lenis", "@fontsource-variable/anybody", "@fontsource-variable/archivo"].map(licence),
+    `gsap\n\nStandard "no charge" licence: https://gsap.com/standard-license`,
+    `pyodide ${version}
+
+Mozilla Public License 2.0: https://www.mozilla.org/MPL/2.0/
+Source code: https://github.com/pyodide/pyodide/tree/${version}
+It contains Python, under the licence at https://docs.python.org/3/license.html`,
+    readFileSync("src/data/licenses.txt", "utf8"),
+  ].join(`\n\n${"-".repeat(78)}\n\n`),
+);
 console.log(`Python runtime ${version} is in ${to}`);
