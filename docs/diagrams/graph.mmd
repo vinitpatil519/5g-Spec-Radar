@@ -1,0 +1,12 @@
+%%{init: {"flowchart": {"rankSpacing": 46, "nodeSpacing": 30}}}%%
+flowchart TB
+  F["<b>Finding</b>"]:::person -- "about" --> C["<b>Clause</b><br/>refersTo and partOf<br/>other clauses"]:::data
+  F -- "fixedBy" --> CR["<b>ChangeRequest</b>"]:::data
+  CR -- "affectsClause" --> C
+  CR -- "appliedIn" --> V["<b>Version</b>"]:::data
+  C -- "inVersion, changedSince" --> V
+  C -- "refersTo" --> M["<b>Message</b>"]:::data
+  C -- "startsTimer, stopsTimer,<br/>handlesExpiry" --> T["<b>Timer</b>"]:::data
+  V -- "partOf" --> S["<b>Specification</b>"]:::data
+  classDef data fill:#ffd894,stroke:#c98a1b,color:#0b1238
+  classDef person fill:#8ff0d0,stroke:#0b7a55,color:#0b1238

@@ -1,0 +1,16 @@
+%%{init: {"flowchart": {"rankSpacing": 32, "nodeSpacing": 18}}}%%
+flowchart TB
+  FTP[("3GPP server")]:::data --> DL["<b>download.py</b><br/>cache, pause, retry"]:::code
+  DL --> SPEC["<b>spec.py</b><br/>clauses with nesting"]:::code
+  DL --> CRS["<b>crs.py</b><br/>text before and after"]:::code
+  SPEC --> DATA[("clauses, corrections,<br/>publication days")]:::data
+  CRS --> DATA
+  DATA --> SERVER["<b>server.py</b><br/>MCP server, 4 tools"]:::code
+  SERVER <-- "stdio" --> AGENT["<b>agent.py</b><br/>LangGraph"]:::code
+  AGENT <--> CLAUDE["Claude<br/>Haiku 5.5"]:::model
+  AGENT <--> YOU(["You"]):::person
+  AGENT <--> DB[("SQLite, every<br/>step is saved")]:::data
+  classDef code fill:#cdd7ff,stroke:#3451ee,color:#0b1238
+  classDef model fill:#dcc8ff,stroke:#9a5cff,color:#0b1238
+  classDef person fill:#8ff0d0,stroke:#0b7a55,color:#0b1238
+  classDef data fill:#ffd894,stroke:#c98a1b,color:#0b1238

@@ -1,0 +1,13 @@
+%%{init: {"flowchart": {"rankSpacing": 30, "nodeSpacing": 18}}}%%
+flowchart TB
+  DOCX[/"one Word file<br/>per version"/]:::data --> P1["split at headings,<br/>also those that lost their style"]:::code
+  P1 --> P2["keep the nesting,<br/>1&gt; to 9&gt; and deeper"]:::code
+  P2 --> P3["keep tables, notes and<br/>ASN.1 apart from rules"]:::code
+  P3 --> C[("clauses,<br/>one JSON line each")]:::data
+  XLS[/"3GPP's list of<br/>change requests"/]:::data --> R1["pick the approved<br/>corrections in scope"]:::code
+  R1 --> R2["read the tracked changes:<br/>text before, text after"]:::code
+  R2 --> R3["find the clause<br/>from the old text"]:::code
+  C --> R3
+  R3 --> K[("corrections")]:::data
+  classDef code fill:#cdd7ff,stroke:#3451ee,color:#0b1238
+  classDef data fill:#ffd894,stroke:#c98a1b,color:#0b1238

@@ -1,0 +1,20 @@
+%%{init: {"flowchart": {"rankSpacing": 28, "nodeSpacing": 18}}}%%
+flowchart TB
+  PUSH(["git push"]):::person --> CHECKS
+  PUSH --> SITE
+  subgraph CHECKS ["checks.yml, every push"]
+    direction TB
+    RUFF["Ruff and mypy, strict"]:::code --> TEST["pytest on<br/>made-up clauses"]:::code
+    TEST --> SCORE["saved scores against<br/>the baseline"]:::code
+  end
+  subgraph SITE ["site.yml, when the page changes"]
+    direction TB
+    DATA["numbers from<br/>the saved results"]:::code --> BUILD["build"]:::code
+    BUILD --> SMOKE["smoke test: a real browser<br/>uses the page"]:::code
+    SMOKE --> LIVE["live"]:::data
+  end
+  style CHECKS fill:none,stroke:#3451ee
+  style SITE fill:none,stroke:#3451ee
+  classDef code fill:#cdd7ff,stroke:#3451ee,color:#0b1238
+  classDef person fill:#8ff0d0,stroke:#0b7a55,color:#0b1238
+  classDef data fill:#ffd894,stroke:#c98a1b,color:#0b1238

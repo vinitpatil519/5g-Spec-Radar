@@ -1,0 +1,10 @@
+%%{init: {"flowchart": {"rankSpacing": 30, "nodeSpacing": 18}}}%%
+flowchart TB
+  Q(["T304 expiry"]):::person --> B["<b>BM25</b><br/>the same words,<br/>titles count 3 times"]:::code
+  Q --> E["<b>Embeddings</b><br/>similar meaning,<br/>pieces of 900 characters"]:::code
+  B --> F["<b>Rank fusion</b><br/>a clause that both<br/>like goes up"]:::code
+  E --> F
+  F --> R["the 10 best clauses"]:::data
+  classDef code fill:#cdd7ff,stroke:#3451ee,color:#0b1238
+  classDef data fill:#ffd894,stroke:#c98a1b,color:#0b1238
+  classDef person fill:#8ff0d0,stroke:#0b7a55,color:#0b1238

@@ -1,0 +1,20 @@
+%%{init: {"flowchart": {"rankSpacing": 32, "nodeSpacing": 18}}}%%
+flowchart TB
+  S((start)) --> load["<b>load</b><br/>the clause and<br/>the clauses it points to"]:::code
+  load --> hunt["<b>hunt</b><br/>up to 5 gaps and forks,<br/>each with a quote"]:::model
+  hunt --> quotes{"<b>check_quotes</b><br/>word for word<br/>in the text?"}:::code
+  quotes -- "no" --> dropped["dropped"]:::stop
+  quotes -- "yes" --> c1["<b>challenge</b><br/>finding 1"]:::model
+  quotes -- "yes" --> c2["<b>challenge</b><br/>finding 2"]:::model
+  quotes -- "yes" --> c3["<b>challenge</b><br/>finding 3"]:::model
+  c1 --> history["<b>check_history</b><br/>open the later corrections,<br/>does one fix it?"]:::model
+  c2 --> history
+  c3 --> history
+  history --> review(["<b>human_review</b><br/>the run stops and waits"]):::person
+  review --> report["<b>report</b><br/>quote, evidence,<br/>draft test, cost"]:::code
+  quotes -- "no finding left" --> report
+  report --> E((end))
+  classDef code fill:#cdd7ff,stroke:#3451ee,color:#0b1238
+  classDef model fill:#dcc8ff,stroke:#9a5cff,color:#0b1238
+  classDef person fill:#8ff0d0,stroke:#0b7a55,color:#0b1238
+  classDef stop fill:#ffb8ac,stroke:#d63a24,color:#0b1238

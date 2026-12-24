@@ -1,0 +1,20 @@
+%%{init: {"flowchart": {"rankSpacing": 32, "nodeSpacing": 16}}}%%
+flowchart TB
+  ALL["46 corrections, approved after<br/>the model's training data ends"]:::data --> FILTER{"Does it repair a gap,<br/>a fork or a contradiction?"}:::code
+  FILTER -- "no: 9" --> OUT["left out,<br/>each with a reason"]:::stop
+  FILTER -- "yes: 37" --> CASE["the clause in the version<br/>before the correction"]:::data
+  CASE --> P["plain<br/>prompt"]:::model
+  CASE --> G["plain<br/>retrieval"]:::model
+  CASE --> A["full<br/>agent"]:::model
+  P --> SAVED[("answers saved,<br/>3 runs each")]:::data
+  G --> SAVED
+  A --> SAVED
+  SAVED --> OPEN["only now:<br/>open the correction"]:::code
+  OPEN --> JUDGE["judge: same situation,<br/>same problem?"]:::model
+  PERSON(["a person labels<br/>50 findings"]):::person -- "checks the judge" --> JUDGE
+  JUDGE --> TABLE["found in most runs?<br/>95% ranges, sign test"]:::code
+  classDef code fill:#cdd7ff,stroke:#3451ee,color:#0b1238
+  classDef model fill:#dcc8ff,stroke:#9a5cff,color:#0b1238
+  classDef person fill:#8ff0d0,stroke:#0b7a55,color:#0b1238
+  classDef data fill:#ffd894,stroke:#c98a1b,color:#0b1238
+  classDef stop fill:#ffb8ac,stroke:#d63a24,color:#0b1238

@@ -1,0 +1,30 @@
+%%{init: {"sequence": {"actorMargin": 14, "width": 118, "messageMargin": 26, "noteMargin": 8, "wrap": true}}}%%
+sequenceDiagram
+  actor Y as You
+  participant A as Agent
+  participant T as MCP server
+  participant M as Claude
+  Y->>A: hunt 5.3.7.2
+  A->>T: start, locked at the day of 19.4.0
+  A->>T: get_clause, trace_references
+  T-->>A: the clause and its neighbours
+  A->>M: find gaps and forks
+  M-->>A: findings with quotes
+  A->>A: is every quote real?
+  par for every finding
+    A->>M: prove it wrong
+    M-->>A: show me clause 5.3.7.5
+    A->>T: get_clause
+    T-->>A: text
+    A->>M: text
+    M-->>A: answered or not, with a quote
+  end
+  Note over A: the findings are saved
+  A->>T: start a second server, no date
+  A->>T: find_crs
+  T-->>A: later corrections
+  A->>M: does one of them fix it?
+  M-->>A: number and quote
+  A->>Y: what do you think?
+  Y-->>A: approve, edit or reject
+  A-->>Y: report and cost

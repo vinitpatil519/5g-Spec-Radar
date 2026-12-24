@@ -1,0 +1,11 @@
+%%{init: {"flowchart": {"rankSpacing": 32, "nodeSpacing": 18}}}%%
+flowchart TB
+  DATA[("clauses, corrections,<br/>publication days")]:::data --> LINT["<b>lint.py</b><br/>checks, no model"]:::code
+  DATA --> GRAPH["<b>graph.py</b><br/>RDF, SPARQL"]:::code
+  DATA --> SEARCH["<b>search.py</b><br/>BM25 + Chroma"]:::code
+  AGENT["<b>agent.py</b>"]:::code -- "approved findings" --> GRAPH
+  LINT --> WEB["<b>website</b><br/>same file, in<br/>your browser"]:::code
+  SEARCH -- "plain retrieval" --> EVAL["<b>evaluate.py</b><br/>the exam"]:::code
+  AGENT -- "full agent" --> EVAL
+  classDef code fill:#cdd7ff,stroke:#3451ee,color:#0b1238
+  classDef data fill:#ffd894,stroke:#c98a1b,color:#0b1238

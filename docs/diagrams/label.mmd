@@ -1,0 +1,19 @@
+%%{init: {"flowchart": {"rankSpacing": 30, "nodeSpacing": 18}}}%%
+flowchart TB
+  I["idea of the model"]:::model --> Q{"Is the quote<br/>in the text?"}:::code
+  Q -- "no" --> D["dropped"]:::stop
+  Q -- "yes" --> F{"Does a later<br/>correction fix it?"}:::code
+  F -- "yes" --> FL["<b>fixed_later</b>"]:::code
+  F -- "no" --> O{"Does another<br/>clause answer it?"}:::code
+  O -- "yes" --> FA["<b>false_alarm</b>"]:::code
+  O -- "no" --> SO["<b>still_open</b>"]:::code
+  FL --> P(["approve, edit or reject"]):::person
+  FA --> P
+  SO --> P
+  P -- "approve or edit" --> R["report"]:::data
+  P -- "reject" --> X["not in the report"]:::stop
+  classDef code fill:#cdd7ff,stroke:#3451ee,color:#0b1238
+  classDef model fill:#dcc8ff,stroke:#9a5cff,color:#0b1238
+  classDef person fill:#8ff0d0,stroke:#0b7a55,color:#0b1238
+  classDef data fill:#ffd894,stroke:#c98a1b,color:#0b1238
+  classDef stop fill:#ffb8ac,stroke:#d63a24,color:#0b1238
