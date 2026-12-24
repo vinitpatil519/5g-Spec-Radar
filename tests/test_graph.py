@@ -76,6 +76,13 @@ def test_change_request_without_a_clause_breaks_shacl(small_graph):
     assert not conforms and "must affect at least one clause" in report
 
 
+def test_change_request_for_the_version_that_contains_it_breaks_shacl(small_graph):
+    same_version = g.clause_node("5.2", "19.5.0")
+    small_graph.add((g.request_node("0007"), g.SR.affectsClause, same_version))
+    conforms, report = g.check(small_graph)
+    assert not conforms and "cannot change the version that already contains it" in report
+
+
 def test_fixed_finding_must_name_its_change_request(small_graph):
     finding = g.ITEM["finding/1"]
     small_graph.add((finding, RDF.type, g.SR.Finding))
@@ -90,3 +97,4 @@ def test_fixed_finding_must_name_its_change_request(small_graph):
 def test_sparql_questions(small_graph):
     assert g.ask(small_graph, "timer_without_expiry") == [("T900", "5.1", "5.2")]
     assert g.ask(small_graph, "most_changed")[0][:2] == ("5.2", "1")
+    assert g.ask(small_graph, "corrected_timers") == [("T900", "1", "1")]

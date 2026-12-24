@@ -85,7 +85,7 @@ def is_quoted(quote: str, source: str) -> bool:
 
 
 def label(answered: bool, fixed_by: str | None) -> Label:
-    """The label rule. (Section 8: owner to review.)
+    """The label rule: what 3GPP did counts most, then what the text says.
 
     A later correction outranks our own challenge step: if 3GPP fixed it, it was a real problem.
     "No correction" alone never makes a false alarm. That needs text that settles the case.

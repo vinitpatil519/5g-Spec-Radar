@@ -34,7 +34,11 @@ class SourceUnavailable(Exception):
 
 
 def worth_retrying(error: BaseException) -> bool:
-    """The retry rule: only failures that can go away by waiting. (Section 8: owner to review.)"""
+    """The retry rule: try again only if waiting can help.
+
+    Too many requests (429), a server fault (5xx) and a lost connection can pass. Every other
+    answer, such as 404, is about the request itself, so asking again would not change it.
+    """
     if isinstance(error, httpx.HTTPStatusError):
         return error.response.status_code == 429 or error.response.status_code >= 500
     return isinstance(error, httpx.TransportError)  # timeouts, resets and DNS failures

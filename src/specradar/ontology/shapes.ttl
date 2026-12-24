@@ -2,8 +2,6 @@
 @prefix sh: <http://www.w3.org/ns/shacl#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 
-# Section 8: the owner writes one more rule of their own here.
-
 sr:ChangeRequestShape a sh:NodeShape ;
     sh:targetClass sr:ChangeRequest ;
     sh:property [
@@ -11,7 +9,11 @@ sr:ChangeRequestShape a sh:NodeShape ;
         sh:message "An approved change request must affect at least one clause that exists." ] ;
     sh:property [
         sh:path sr:appliedIn ; sh:minCount 1 ; sh:maxCount 1 ; sh:class sr:Version ;
-        sh:message "A change request is applied in exactly one version." ] .
+        sh:message "A change request is applied in exactly one version." ] ;
+    # The leak guard needs this: a run on the version that a correction changes must not see it.
+    sh:property [
+        sh:path ( sr:affectsClause sr:inVersion ) ; sh:disjoint sr:appliedIn ;
+        sh:message "A change request cannot change the version that already contains it." ] .
 
 sr:ClauseShape a sh:NodeShape ;
     sh:targetClass sr:Clause ;

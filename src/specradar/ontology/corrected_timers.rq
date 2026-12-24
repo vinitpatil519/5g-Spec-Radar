@@ -1,0 +1,12 @@
+# Which timers sit in the clauses that corrections change most often?
+# Two steps, from correction to clause to timer, so text search cannot answer it.
+PREFIX sr: <https://specradar.example/ontology#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+SELECT ?timer (COUNT(DISTINCT ?cr) AS ?corrections) (COUNT(DISTINCT ?number) AS ?clauses)
+WHERE {
+  ?cr a sr:ChangeRequest ; sr:affectsClause ?clause .
+  ?clause sr:startsTimer|sr:stopsTimer|sr:handlesExpiry ?t ; sr:number ?number .
+  ?t rdfs:label ?timer .
+}
+GROUP BY ?timer
+ORDER BY DESC(?corrections) ?timer

@@ -1,7 +1,8 @@
 """Prompts and the answer formats that go with them.
 
-Section 8 of the plan: DEFINITIONS and MATCH_RULE are drafts. The owner rewrites them in their own
-words, on the development set only, before the final test runs.
+Fixed on 2026-12-24, before any model ran on real clauses. A change after the final test would need
+a new test set. A contradiction counts as a fork, because the test accepts gaps, forks and
+contradictions. The plain prompt names all three as well, so that the comparison stays fair.
 """
 
 from typing import Literal
@@ -11,11 +12,14 @@ from pydantic import BaseModel, Field
 MAX_FINDINGS = 5
 
 DEFINITIONS = """\
-A GAP is a situation the rules allow to happen, where no rule says what the UE or network does.
-A FORK is a rule that two careful engineers can read in two ways, with different behaviour.
+Take one situation that the rules allow to happen. Count the answers that the text gives to the
+question: what does the UE or the network do now?
+- One answer: the rule is clear.
+- No answer: a GAP.
+- Two answers: a FORK. One rule can be read in two ways, or two rules contradict each other.
 
-Both need a real difference in behaviour. If you cannot name two different things that two correct
-products could do, there is no finding. These are not findings:
+A finding needs a real difference in behaviour. If you cannot name two different things that two
+products following the text could do, there is no finding. These are not findings:
 - a case the text leaves open on purpose ("up to UE implementation", "may", a NOTE that says so)
 - a missing explanation, a typing error, or wording that is only hard to read
 - a case that another clause shown to you already covers"""
@@ -32,6 +36,7 @@ when every condition above it at a lower level holds. "else" pairs with the "if"
 
 Work through each branch: what if the condition is false, if the timer is not running, if two
 events happen together, if a stored value is missing or left over from before?
+Then compare the rules that apply to the same situation: do they agree?
 
 Report at most {MAX_FINDINGS} findings, the most harmful first. Reporting none is a good answer for
 a clear clause. For each finding, copy the quote from the clause exactly, character by character."""
@@ -39,7 +44,7 @@ a clear clause. For each finding, copy the quote from the clause exactly, charac
 # The simple systems that SpecRadar is compared with. One prompt, same limit, same answer format.
 PLAIN = f"""\
 You are an expert in the 5G RRC specification (3GPP TS 38.331). Find rules in the given clause that
-are incomplete or ambiguous, so that two correct products could behave differently.
+are incomplete, ambiguous or contradictory, so that two correct products could behave differently.
 Report at most {MAX_FINDINGS} findings, the most harmful first. An empty list is allowed.
 For each finding, copy the quote from the clause exactly."""
 
@@ -56,10 +61,10 @@ Answer "answered" only when you can copy the exact text that settles the case, a
 General trust that the specification must cover it somewhere is not an answer."""
 
 MATCH_RULE = """\
-A correction fixes the finding only if all of these hold:
-1. It changes the behaviour in the same situation the finding describes.
-2. The problem it gives as its reason is the same problem, not just the same clause or timer.
-3. After the change, the two behaviours named in the finding are no longer both allowed."""
+A correction fixes the finding only if all three hold:
+1. Same situation: it changes what happens in the situation that the finding describes.
+2. Same problem: its reason describes this problem, not just the same clause or timer.
+3. No doubt left: after it, the two behaviours named in the finding are no longer both allowed."""
 
 HISTORY = f"""\
 You compare one finding about the 5G RRC specification (3GPP TS 38.331) with corrections that 3GPP
