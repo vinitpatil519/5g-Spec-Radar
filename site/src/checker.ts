@@ -24,6 +24,8 @@ const sweep = get("sweep");
 const drop = get("drop");
 const file = get<HTMLInputElement>("file");
 
+const touch = matchMedia("(pointer: coarse)").matches; // there a focus on the text opens the keyboard
+
 let worker: Worker | undefined;
 let latest = 0;
 let ready = false;
@@ -61,10 +63,11 @@ function place(result: Result): [number, number] | null {
 function drawMarks(): void {
   marks.replaceChildren();
   let from = 0;
-  for (const result of results) {
+  for (const [index, result] of results.entries()) {
     const spot = place(result);
     if (!spot || spot[0] < from) continue;
     const mark = document.createElement("mark");
+    mark.dataset.index = String(index);
     mark.className = result.fix ? "" : "nofix";
     mark.textContent = text.value.slice(...spot);
     marks.append(text.value.slice(from, spot[0]), mark);
@@ -79,17 +82,26 @@ function replace(result: Result): void {
   if (spot) text.setRangeText(result.fix, ...spot, "end");
 }
 
+/** Shows a mistake without the keyboard of the phone. */
+function point(index: number): void {
+  const mark = marks.querySelector<HTMLElement>(`[data-index="${index}"]`);
+  if (!mark) return;
+  mark.scrollIntoView({ block: "center", behavior: calm ? "auto" : "smooth" });
+  if (!calm) gsap.fromTo(mark, { "--mark": 0 }, { "--mark": 1, duration: 0.6, delay: 0.35 });
+}
+
 function show(found: Result[]): void {
   results = found;
   drawMarks();
   list.replaceChildren(
-    ...found.map((result) => {
+    ...found.map((result, index) => {
       const item = document.createElement("li");
       const line = document.createElement("button");
       line.type = "button";
       line.className = "goto";
       line.textContent = result.message;
       line.onclick = () => {
+        if (touch) return point(index);
         const spot = place(result);
         text.focus();
         if (spot) text.setSelectionRange(...spot);
@@ -102,8 +114,8 @@ function show(found: Result[]): void {
         fix.textContent = `Use ${result.fix}`;
         fix.onclick = () => {
           replace(result);
-          void check();
-          text.focus();
+          recheck();
+          (touch ? count : text).focus({ preventScroll: touch });
         };
         item.append(fix);
       }
@@ -133,9 +145,15 @@ function fail(error: unknown): void {
   list.replaceChildren();
 }
 
+function recheck(): void {
+  if (!ready) count.textContent = "Starting the engine";
+  void check();
+}
+
 /** The beam of the first screen passes over the text once. The engine starts in the meantime. */
 export function open(): void {
-  void check();
+  // Phones often pay for their data, so there the engine waits for the first change.
+  if (!touch) void check();
   if (calm) return;
   ScrollTrigger.create({ trigger: text, start: "top 70%", once: true, onEnter: () => {
     gsap.fromTo(sweep, { yPercent: -100, autoAlpha: 1 }, { yPercent: 330, duration: 1.5, ease: "power1.inOut", onComplete: () => void gsap.set(sweep, { autoAlpha: 0 }) });
@@ -198,15 +216,14 @@ back.onclick = startOver;
 let typing = 0;
 text.addEventListener("input", () => {
   drawMarks();
-  if (!ready) count.textContent = "Starting the engine";
   clearTimeout(typing);
-  typing = window.setTimeout(() => void check(), 180);
+  typing = window.setTimeout(recheck, 180);
 });
 text.addEventListener("scroll", () => (marks.scrollTop = text.scrollTop));
 fixAll.onclick = () => {
   // From the end to the start, so that earlier positions stay right.
   [...results].reverse().filter((r) => r.fix).forEach(replace);
-  void check();
+  recheck();
 };
 file.onchange = () => {
   if (file.files?.[0]) void readFile(file.files[0]);

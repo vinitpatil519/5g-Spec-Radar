@@ -100,6 +100,8 @@ function review(): void {
   const finding = run.findings.find((f) => !decisions.has(f.id));
   for (const other of run.findings) mark(other)?.classList.toggle("current", other === finding);
   if (!finding) return report();
+  const line = mark(finding)!.closest<HTMLElement>(".rule")!;
+  page.scrollTo({ top: line.offsetTop - page.clientHeight / 3, behavior: calm ? "auto" : "smooth" });
   const actions = make("div", "actions");
   const decide = (name: string, decision: "approved" | "rejected", style: string) => {
     const button = make("button", `button ${style}`, name) as HTMLButtonElement;
@@ -144,14 +146,15 @@ function report(): void {
 
 export function startAgent(): void {
   drawPage();
-  show("read");
   const items = [...document.querySelectorAll<HTMLElement>("#steps > li")];
-  items.forEach((item) => {
+  const now = document.getElementById("now")!; // on narrow screens the text of the step stands on the desk too
+  items.forEach((item, i) => {
     const activate = () => {
       items.forEach((other) => other.classList.toggle("on", other === item));
+      now.replaceChildren(...[...item.children].map((child) => child.cloneNode(true)));
       show(item.dataset.step as Step);
     };
     ScrollTrigger.create({ trigger: item, start: "top 58%", end: "bottom 58%", onEnter: activate, onEnterBack: activate });
+    if (i === 0) activate();
   });
-  items[0]?.classList.add("on");
 }

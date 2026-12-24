@@ -12,7 +12,7 @@
   --mint: #7df2cb;
   --display: "Anybody Variable", system-ui, sans-serif;
   --text: "Archivo Variable", system-ui, sans-serif;
-  --edge: clamp(1.1rem, 4.4vw, 5rem);
+  --edge: max(clamp(1.1rem, 4.4vw, 5rem), env(safe-area-inset-left), env(safe-area-inset-right));
   color-scheme: light;
 }
 
@@ -57,7 +57,7 @@ button { cursor: pointer; }
 /* First screen */
 .hero { height: 210svh; background: radial-gradient(120% 90% at 67% 38%, #3148d8 0%, #1d2f9e 38%, var(--chamber) 74%); color: #fff; }
 .stage { position: sticky; top: 0; height: 100svh; min-height: 34rem; overflow: clip; touch-action: pan-y; }
-#radar { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 1.2s; cursor: crosshair; }
+#radar { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 0.6s; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .ready #radar { opacity: 1; }
 #radar:focus-visible { outline-offset: -6px; }
 .flat { background: url("/radar.jpg") 60% 50% / cover; }
@@ -65,6 +65,8 @@ button { cursor: pointer; }
 .words { position: absolute; left: var(--edge); bottom: clamp(5.5rem, 13svh, 9rem); width: min(46rem, 52vw); pointer-events: none; }
 .words::before { content: ""; position: absolute; inset: -7rem -9rem -7rem calc(-1 * var(--edge) - 8rem); z-index: -1; background: radial-gradient(closest-side, rgb(24 40 138 / 0.94), rgb(24 40 138 / 0.72) 55%, rgb(24 40 138 / 0)); }
 .words a, .words button { pointer-events: auto; }
+.words > * { transition: opacity 0.3s; }
+.near .words > :not(.actions) { opacity: 0.14; }
 h1 { font: 600 clamp(2.7rem, 5.35vw, 6.2rem)/0.95 var(--display); letter-spacing: -0.03em; }
 h1 .line { display: block; white-space: pre; }
 h1 .line span { font-variation-settings: "wdth" 92, "wght" 600; }
@@ -74,6 +76,8 @@ h1 .line span { font-variation-settings: "wdth" 92, "wght" 600; }
 .words .button:not(.quiet):hover { background: var(--light); }
 .words .quiet:hover { background: rgb(255 255 255 / 0.14); }
 .above { position: absolute; left: var(--edge); bottom: clamp(5.5rem, 13svh, 9rem); font: 620 clamp(1.5rem, 2.6vw, 2.6rem)/1.08 var(--display); letter-spacing: -0.015em; opacity: 0; visibility: hidden; pointer-events: none; }
+.control { position: absolute; right: var(--edge); bottom: 2rem; display: flex; align-items: center; gap: 0.8rem; font-size: 0.95rem; color: var(--light); pointer-events: none; }
+.control button { min-height: 2.75rem; padding: 0; border: 0; background: none; color: #fff; font-weight: 600; text-decoration: underline; text-underline-offset: 0.22em; pointer-events: auto; }
 .legend { position: absolute; right: var(--edge); bottom: clamp(5.5rem, 13svh, 9rem); display: grid; gap: 0.35rem; font-size: 0.95rem; color: var(--light); }
 .legend div { display: flex; align-items: center; gap: 0.6rem; }
 .legend dt { width: 0.8rem; height: 0.8rem; border-radius: 50%; }
@@ -133,6 +137,7 @@ h1 .line span { font-variation-settings: "wdth" 92, "wght" 600; }
 .steps li.on { color: var(--ink); }
 .steps h3 { font-size: clamp(1.5rem, 2.5vw, 2.3rem); }
 .steps p { max-width: 27rem; margin-top: 0.8rem; font-size: 1.12rem; }
+.now { display: none; }
 .desk { position: sticky; top: 0; align-self: start; display: grid; align-content: center; gap: 1.1rem; min-height: 100svh; padding-block: 4rem 5.5rem; }
 .page { position: relative; padding: 1.9rem 2rem 2rem; background: #fff; border-radius: 0.25rem; box-shadow: 0 0 0 1px #d3dcfb, 0 2rem 4rem -2rem rgb(20 35 122 / 0.35); font-size: 1rem; line-height: 1.5; }
 .page h4 { margin-bottom: 0.7rem; font-size: 1.15rem; }
@@ -208,30 +213,91 @@ footer p { display: flex; flex-wrap: wrap; gap: 0.5rem 1.8rem; }
 .ai pre { max-width: 60rem; font: 450 0.98rem/1.65 ui-monospace, "Cascadia Code", Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
 
 @media (max-width: 900px) {
-  .bar nav a:nth-child(-n + 3) { display: none; }
-  .hero { height: 170svh; }
-  .words { right: var(--edge); width: auto; bottom: 5.6rem; }
-  h1 { font-size: clamp(2.5rem, 11.4vw, 5rem); }
-  h1 .line span { font-variation-settings: "wdth" 84, "wght" 640; }
-  .words p { margin-top: 1rem; }
-  .actions { margin-top: 1.2rem; }
-  .legend { bottom: 11.2rem; right: auto; left: var(--edge); grid-auto-flow: column; gap: 1.2rem; opacity: 0; }
-  .invented { right: 0.5rem; bottom: -1.6rem; max-width: 13rem; padding: 0.45rem 0.7rem; }
-  .checker { grid-template-columns: minmax(0, 1fr); }
-  .editor { min-height: 27rem; }
-  .marks, #text { padding: 1.2rem 1.1rem; font-size: 1rem; }
+  .bar { padding-block: max(0.7rem, env(safe-area-inset-top)) 0.7rem; min-height: 3.6rem; }
+  .bar nav { display: none; }
+  /* In the bar, where it never covers the text. */
+  .audience { position: absolute; left: auto; right: var(--edge); bottom: auto; top: max(0.45rem, env(safe-area-inset-top)); translate: none; padding: 0.2rem; box-shadow: 0 0 0 1px rgb(11 18 56 / 0.1); }
+  .audience::before { inset: 0.2rem 50% 0.2rem 0.2rem; }
+  .audience button { width: 4.3rem; min-height: 2.4rem; font-size: 0.95rem; }
+  .asai .audience { position: fixed; box-shadow: 0 0.4rem 1.2rem -0.3rem rgb(11 18 56 / 0.5); }
+  .ai { padding-top: 4.4rem; }
+  .aibar { position: static; }
+
+  .checker { grid-template-columns: minmax(0, 1fr); margin-top: 1.8rem; }
+  /* The box grows with the text, so nobody has to scroll inside of it. */
+  .editor { min-height: 0; }
+  .marks { position: relative; height: auto; min-height: 16rem; max-height: 46rem; }
+  .marks, #text { padding: 1.2rem 1.1rem; font-size: 1rem; scrollbar-gutter: auto; }
+  #text:focus-visible { border-radius: 0.9rem 0.9rem 0 0; }
   .results { border-left: 0; border-top: 1px solid #d3dcfb; padding: 1.3rem 1.1rem 1.5rem; }
   #results { max-height: none; }
+  .fix { min-height: 2.75rem; }
+  .goto { min-height: 2.75rem; }
+
+  /* The desk fills the screen: the text of the step, the clause, and what the agent did.
+     The list only gives the way to scroll, and stays readable for screen readers. */
   .story { grid-template-columns: minmax(0, 1fr); gap: 0; }
-  .desk { order: -1; top: 0; z-index: 2; min-height: 0; padding-block: 1rem; background: linear-gradient(var(--paper) 94%, transparent); }
-  .page { padding: 1rem 1.1rem; font-size: 0.86rem; line-height: 1.4; }
-  .page h4 { font-size: 0.95rem; margin-bottom: 0.3rem; }
-  .rule { margin-top: 0.12rem; padding-left: calc(var(--depth, 0) * 0.8rem); }
-  .card { min-height: 0; padding: 1rem 1.1rem; font-size: 0.95rem; }
-  .steps li { min-height: 46svh; }
+  .steps { margin-top: -42svh; opacity: 0; pointer-events: none; }
+  .steps li { min-height: 62svh; }
+  .desk { order: -1; z-index: 2; height: 100svh; min-height: 0; grid-template-rows: auto minmax(0, auto) auto; align-content: start; gap: 0.75rem; padding-block: clamp(1rem, 5svh, 4rem) 1rem; }
+  .now { display: block; }
+  .now h3 { font-size: clamp(1.25rem, 5.6vw, 2rem); }
+  .now p { margin-top: 0.35rem; font-size: 0.98rem; line-height: 1.4; color: var(--soft); }
+  .page { overflow: auto; padding: 0.8rem 0.95rem 0.9rem; font-size: clamp(0.8rem, 2.1vw, 1rem); line-height: 1.36; }
+  .page h4 { font-size: 1.08em; margin-bottom: 0.25rem; }
+  .rule { margin-top: 0.1rem; padding-left: calc(var(--depth, 0) * 0.8rem); }
+  .invented { right: 0.5rem; bottom: 0.4rem; max-width: 13rem; padding: 0.4rem 0.65rem; }
+  .card { min-height: 0; padding: 0.95rem 1.05rem; font-size: 0.93rem; }
+  .card h4 { font-size: 1.15rem; }
+  .card p, .card .actions { margin-top: 0.4rem; }
+  .card .actions { margin-top: 0.8rem; }
+  .card li { line-height: 1.3; }
+  .today { min-height: 2.4em; }
+  footer a { padding-block: 0.4rem; }
   .known tr { display: grid; padding-block: 1rem; border-top: 1px solid rgb(205 215 255 / 0.28); }
   .known th, .known td { border: 0; padding: 0.1rem 0; }
   .command { flex-direction: column; align-items: stretch; padding: 1.2rem; }
+}
+@media (max-width: 900px) and (min-height: 800px) {
+  .desk { align-content: center; }
+  .card { min-height: 17.5rem; }
+}
+
+/* First screen on narrow screens: the figure above the headline. main.ts uses the opposite of this line. */
+@media (max-width: 900px) and (min-height: 501px), (max-width: 599px) {
+  .hero { height: 170svh; }
+  .words { right: var(--edge); width: auto; bottom: 3.6rem; pointer-events: auto; }
+  .words::before { inset: -1.5rem calc(-1 * var(--edge)) -4rem; background: linear-gradient(rgb(24 40 138 / 0), rgb(24 40 138 / 0.8) 4rem, rgb(20 35 122 / 0.86)); }
+  h1 { font-size: clamp(2.2rem, 11vw, 5rem); }
+  h1 .line span { font-variation-settings: "wdth" 84, "wght" 640; }
+  .words p { margin-top: 0.8rem; }
+  .words .actions { margin-top: 1.1rem; gap: 0.6rem; }
+  .actions .button { flex: 1 1 auto; padding-inline: 0.7rem; font-size: 0.95rem; }
+  .control { left: var(--edge); bottom: 0.5rem; min-height: 2.75rem; font-size: 0.92rem; }
+  .above { bottom: 2rem; }
+  .legend { bottom: 9.2rem; right: auto; left: var(--edge); grid-auto-flow: column; gap: 1.2rem; opacity: 0; }
+  .stage .readout { top: auto; left: var(--edge); right: var(--edge); width: auto; max-width: 26rem; padding: 0.5rem 0.75rem 0.55rem; font-size: 0.88rem; line-height: 1.3; }
+  .stage .readout > * { margin-top: 0.1rem; }
+}
+
+/* A phone that lies on its side */
+@media (min-width: 600px) and (max-height: 500px) {
+  .desk { grid-template: "page now" auto "page card" minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr); gap: 0.6rem 1.2rem; align-content: start; }
+  .now { grid-area: now; }
+  .now h3 { font-size: 1.3rem; }
+  .now p { font-size: 0.9rem; }
+  .page { grid-area: page; }
+  .card { grid-area: card; overflow: auto; }
+  .stage { min-height: 18rem; }
+  .words { bottom: 1.1rem; width: 44vw; }
+  .words p { margin-top: 0.6rem; font-size: 0.98rem; line-height: 1.35; }
+  .actions { margin-top: 0.8rem; flex-wrap: nowrap; }
+  .actions .button { min-height: 2.75rem; padding-inline: 0.9rem; font-size: 0.95rem; }
+  h1 { font-size: clamp(1.7rem, 4.6vw, 2.7rem); }
+  .control { bottom: 0.4rem; font-size: 0.88rem; }
+  .legend { display: none; }
+  .above { bottom: 1.4rem; font-size: 1.4rem; }
+  .readout { font-size: 0.85rem; padding: 0.5rem 0.7rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {

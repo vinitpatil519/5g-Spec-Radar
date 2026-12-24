@@ -59,6 +59,28 @@ try {
   await check("the suggestion is written into the text", `document.getElementById("text").value.includes("start doorTimer.") && document.getElementById("count").textContent.startsWith("Nothing")`);
   await page(`document.getElementById("asAi").click()`);
   await check("the AI view shows the text version", `document.getElementById("aitext").textContent.startsWith("# SpecRadar")`);
+
+  // The same page on a small phone
+  await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 664, deviceScaleFactor: 2, mobile: true });
+  await send("Emulation.setTouchEmulationEnabled", { enabled: true });
+  await send("Page.navigate", { url: `${url}?phone` });
+  await check("a phone shows a mistake, and nothing is wider than the screen", `document.querySelector("#readout.on") && document.documentElement.scrollWidth <= innerWidth`);
+  const tap = async (x, y) => {
+    await send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+    await send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  };
+  for (let i = 0; i < 40 && (await page(`document.getElementById("allon").hidden`)); i++) await tap(160 + (i % 8) * 12, 180 + Math.floor(i / 8) * 14);
+  await check("a tap switches an antenna off", `/^63 of 64/.test(document.getElementById("hint").textContent)`);
+  await check("every step of the agent fits on the phone", `(async () => {
+    for (let i = 0; i < 6; i++) {
+      scrollTo({ top: document.querySelector(".story").getBoundingClientRect().top + scrollY + innerHeight * (0.62 * i + 0.06), behavior: "instant" });
+      await new Promise((done) => setTimeout(done, 700));
+      const [top, bottom] = [document.getElementById("now").getBoundingClientRect().top, document.getElementById("card").getBoundingClientRect().bottom];
+      if (top < 0 || bottom > innerHeight) return false;
+    }
+    return document.querySelector("#now h3").textContent === "You decide";
+  })()`);
+
   const foreign = requests.filter(({ host }) => host && host !== new URL(url).host);
   // Without the Python file in the list, the requests of the worker were missed and this proves nothing.
   const complete = requests.some(({ pathname }) => pathname.endsWith("pyodide.asm.wasm"));

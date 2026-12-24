@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>SpecRadar: find mistakes in the 5G rulebook</title>
     <meta name="description" content="SpecRadar reads 5G specifications, flags rules that are wrong or unclear, and checks whether 3GPP later fixed them. {{real}} real mistakes found in {{versions}} versions." />
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; base-uri 'none'; form-action 'none'" />
@@ -36,7 +36,7 @@
     <main id="human">
       <section id="top" class="hero">
         <div class="stage">
-          <canvas id="radar" tabindex="0" role="img" aria-label="A radar beam above a dome of {{real}} points. Each point is a real mistake in the 5G standard. Use the left and right arrow keys to go through them."></canvas>
+          <canvas id="radar" tabindex="0" role="img" aria-label="A radar antenna below a glass dome with {{real}} lights. Each light is a real mistake in the 5G standard. Use the left and right arrow keys to go through them, plus and minus to zoom."></canvas>
           <div class="readout" id="readout" aria-live="polite">
             <strong></strong>
             <span class="where"></span>
@@ -51,10 +51,14 @@
             <p>SpecRadar found {{real}} in {{versions}} versions of the standard that phones and networks follow. 3GPP has fixed {{fixed}} so far.</p>
             <div class="actions">
               <a class="button" href="#check">Check your own text</a>
-              <button class="button quiet" type="button" id="another">Show another mistake</button>
+              <button class="button quiet" type="button" id="another">Another mistake</button>
             </div>
           </div>
           <p class="above">One dot, one mistake.<br />The older it is,<br />the further out.</p>
+          <div class="control">
+            <p id="hint" role="status"></p>
+            <button type="button" id="allon" hidden>Switch all on</button>
+          </div>
           <dl class="legend">
             <div><dt class="open"></dt><dd>still there</dd></div>
             <div><dt class="fixed"></dt><dd>fixed later</dd></div>
@@ -73,14 +77,14 @@
               <div class="sweep" id="sweep" aria-hidden="true"></div>
             </div>
             <div class="results">
-              <p class="count" id="count" role="status"></p>
+              <p class="count" id="count" role="status" tabindex="-1"></p>
               <ol id="results"></ol>
               <button class="button" type="button" id="fixall" hidden>Fix all</button>
               <button class="button quiet" type="button" id="back" hidden>Back to the example</button>
             </div>
           </div>
           <div class="drop" id="drop">
-            <p><strong>Have a whole specification?</strong> Drop a .docx or .zip from 3GPP here. The whole 5G radio rulebook takes about 20 seconds on a laptop.</p>
+            <p><strong>Have a whole specification?</strong> Choose or drop a .docx or .zip from 3GPP. The whole 5G radio rulebook takes about 20 seconds on a laptop.</p>
             <label class="button quiet">Choose a file<input type="file" id="file" accept=".docx,.zip,.txt,.md" /></label>
           </div>
         </div>
@@ -100,6 +104,7 @@
               <li data-step="review"><h3>You decide</h3><p>Nothing goes into the report without a person.</p></li>
             </ol>
             <div class="desk" id="desk">
+              <div class="now" id="now" aria-hidden="true"></div>
               <div class="page" id="page"></div>
               <div class="card" id="card" aria-live="polite"></div>
             </div>

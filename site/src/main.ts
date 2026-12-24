@@ -73,13 +73,26 @@ function widenHeadings(): void {
   });
 }
 
+const beside = matchMedia("(min-width: 901px), (min-width: 600px) and (max-height: 500px)"); // the same line is in style.css
+
 async function startRadar(): Promise<void> {
   const canvas = get<HTMLCanvasElement>("radar");
   const stage = document.querySelector<HTMLElement>(".stage")!;
+  const words = document.querySelector<HTMLElement>(".words")!;
   const readout = get("readout");
+  // The figure stands beside the headline, or above it on narrow screens.
+  let dock: [number, number] = [0, 0]; // where the card stands on narrow screens, before and after the dive
+  const box = (above: boolean) => {
+    const { clientWidth: width, clientHeight: height } = stage;
+    const [x, bar] = [width * (above ? 0.34 : 0.42), 56];
+    if (beside.matches) return { x, y: height * 0.02, width: width * 0.98 - x, height: height * 0.98 };
+    const free = above ? document.querySelector<HTMLElement>(".legend")!.offsetTop : words.offsetTop;
+    dock[Number(above)] = height - free + 12;
+    return { x: 0, y: bar, width, height: Math.max(free - bar - (above ? 92 : 30), 120) }; // the card covers the floor, not the lights
+  };
   let radar: Radar;
   try {
-    radar = new (await import("./radar")).Radar(canvas);
+    radar = new (await import("./radar")).Radar(canvas, box);
   } catch (error) {
     console.warn("No 3D in this browser, so the picture is used instead.", error);
     stage.classList.add("flat");
@@ -89,9 +102,9 @@ async function startRadar(): Promise<void> {
   const roomy = matchMedia("(min-width: 901px) and (pointer: fine)").matches && !calm;
   let shown = -1;
   let size: [number, number] = [0, 0];
-  radar.onAim = ({ index, x, y, locked }) => {
-    readout.classList.toggle("on", locked && (radar.dive < 0.25 || radar.dive > 0.9));
-    if (locked && shown !== index) {
+  radar.onAim = ({ index, x, y }) => {
+    readout.classList.toggle("on", index >= 0 && (radar.dive < 0.25 || radar.dive > 0.9));
+    if (index >= 0 && shown !== index) {
       shown = index;
       const mistake = mistakes[index]!;
       name!.textContent = mistake.name;
@@ -100,22 +113,31 @@ async function startRadar(): Promise<void> {
       readout.classList.toggle("fixed", mistake.fixed !== "");
       size = [readout.offsetWidth, readout.offsetHeight];
     }
-    // Above the point, because the beam comes from below. Never outside the screen.
-    const left = Math.min(Math.max(x - size[0] / 2, 12), stage.clientWidth - size[0] - 12);
-    readout.style.transform = `translate(${left}px, ${Math.max(y - size[1] - 26, 66)}px)`;
+    // Above the point, because the beam comes from below. Next to it if there is no room above.
+    const top = y - size[1] - 26;
+    const left = top < 66 ? x - size[0] - 44 : x - size[0] / 2;
+    const [cardX, cardY] = [Math.min(Math.max(left, 12), stage.clientWidth - size[0] - 12), top < 66 ? Math.max(y - size[1] / 2, 66) : top];
+    readout.style.transform = beside.matches ? `translate(${cardX}px, ${cardY}px)` : "";
+    readout.style.bottom = beside.matches ? "" : `${dock[radar.dive < 0.5 ? 0 : 1]}px`;
     if (roomy && radar.dive < 0.4) stretch(x, y);
   };
-  const point = (event: PointerEvent) => {
-    const box = canvas.getBoundingClientRect();
-    radar.point(event.clientX - box.left, event.clientY - box.top);
+  const [hint, allOn] = [get("hint"), get("allon")];
+  hint.textContent = matchMedia("(pointer: coarse)").matches ? "Swipe to turn it. Tap a dot or an antenna." : "Drag to turn it. Click its antennas to switch them off.";
+  radar.onArray = (on) => {
+    // The fields of all antennas add up, and a field gets weaker with the distance. So half of them reach half as far.
+    hint.textContent = on ? `${on} of 64 antennas on. The beam reaches ${Math.round((on / 64) * 100)}% as far.` : "All antennas are off, so there is no beam.";
+    allOn.hidden = on === 64;
   };
-  stage.addEventListener("pointermove", point);
-  stage.addEventListener("pointerdown", point);
+  allOn.onclick = () => radar.allOn();
+  radar.onZoom = (zoom) => stage.classList.toggle("near", zoom > 1.25);
+  void document.fonts.ready.then(() => radar.resize());
   canvas.addEventListener("keydown", (event) => {
-    const by = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[event.key];
-    if (!by) return;
+    const step = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[event.key];
+    const zoom = { "+": 1.2, "=": 1.2, "-": 1 / 1.2 }[event.key];
+    if ((!step && !zoom) || event.ctrlKey || event.metaKey) return;
     event.preventDefault();
-    radar.step(by);
+    if (step) radar.step(step);
+    if (zoom) radar.zoomBy(zoom);
   });
   get("another").onclick = () => radar.another();
   new IntersectionObserver(([entry]) => (entry!.isIntersecting ? radar.start() : radar.stop())).observe(stage);
@@ -125,7 +147,7 @@ async function startRadar(): Promise<void> {
   if (calm) return;
   gsap.timeline({ scrollTrigger: { trigger: ".hero", start: "top top", end: "bottom bottom", scrub: 0.4 } })
     .to(radar, { dive: 1, duration: 1, ease: "none" }, 0)
-    .to(".words", { yPercent: -35, autoAlpha: 0, duration: 0.45, ease: "power1.in" }, 0)
+    .to(".words, .control", { yPercent: -35, autoAlpha: 0, duration: 0.45, ease: "power1.in" }, 0)
     .fromTo(".above", { y: 40, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.3 }, 0.6)
     .to(".legend", { opacity: 1, duration: 0.3 }, 0.6);
 }
