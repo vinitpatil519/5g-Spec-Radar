@@ -247,7 +247,7 @@ footer p { display: flex; flex-wrap: wrap; gap: 0.5rem 1.8rem; }
   .page h4 { font-size: 1.08em; margin-bottom: 0.25rem; }
   .rule { margin-top: 0.1rem; padding-left: calc(var(--depth, 0) * 0.8rem); }
   .invented { right: 0.5rem; bottom: 0.4rem; max-width: 13rem; padding: 0.4rem 0.65rem; }
-  .card { min-height: 0; padding: 0.95rem 1.05rem; font-size: 0.93rem; }
+  .card { min-height: auto; padding: 0.95rem 1.05rem; font-size: 0.93rem; } /* only the clause may shrink */
   .card h4 { font-size: 1.15rem; }
   .card p, .card .actions { margin-top: 0.4rem; }
   .card .actions { margin-top: 0.8rem; }
@@ -266,6 +266,7 @@ footer p { display: flex; flex-wrap: wrap; gap: 0.5rem 1.8rem; }
 /* First screen on narrow screens: the figure above the headline. main.ts uses the opposite of this line. */
 @media (max-width: 900px) and (min-height: 501px), (max-width: 599px) {
   .hero { height: 170svh; }
+  .flat { background: linear-gradient(rgb(24 40 138 / 0) 72vw, rgb(24 40 138) 102vw), url("/radar.jpg") 100% 0 / 165vw auto no-repeat; }
   .words { right: var(--edge); width: auto; bottom: 3.6rem; pointer-events: auto; }
   .words::before { inset: -1.5rem calc(-1 * var(--edge)) -4rem; background: linear-gradient(rgb(24 40 138 / 0), rgb(24 40 138 / 0.8) 4rem, rgb(20 35 122 / 0.86)); }
   h1 { font-size: clamp(2.2rem, 11vw, 5rem); }
@@ -287,7 +288,7 @@ footer p { display: flex; flex-wrap: wrap; gap: 0.5rem 1.8rem; }
   .now h3 { font-size: 1.3rem; }
   .now p { font-size: 0.9rem; }
   .page { grid-area: page; }
-  .card { grid-area: card; overflow: auto; }
+  .card { grid-area: card; min-height: 0; overflow: auto; }
   .stage { min-height: 18rem; }
   .words { bottom: 1.1rem; width: 44vw; }
   .words p { margin-top: 0.6rem; font-size: 0.98rem; line-height: 1.35; }

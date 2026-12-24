@@ -42,21 +42,16 @@ For `hunt`, put `ANTHROPIC_API_KEY=...` into a `.env` file or into the environme
 ## How it works
 
 ```mermaid
+%%{init: {"flowchart": {"rankSpacing": 26, "nodeSpacing": 18}}}%%
 flowchart TB
-  subgraph data [Data]
-    direction LR
-    W[3GPP Word files] --> P[Parser that keeps<br/>the nesting of conditions]
-    P --> S[(Search index<br/>BM25 + Chroma)]
-    P --> G[(Knowledge graph<br/>RDF, SPARQL, SHACL)]
-  end
-  subgraph tools [MCP server with an as_of date]
-    direction LR
-    T1[get_clause] ~~~ T2[diff_versions] ~~~ T3[find_crs] ~~~ T4[trace_references]
-  end
-  data --> tools
-  tools <--> A
+  W[3GPP Word files] --> P[Parser that keeps<br/>the nesting of conditions]
+  P --> S[(Search index<br/>BM25 + Chroma)]
+  P --> G[(Knowledge graph<br/>RDF, SPARQL, SHACL)]
+  S --> T[MCP server: 4 tools<br/>with an as_of date]
+  G --> T
+  T <--> A
   subgraph A [LangGraph agent]
-    direction LR
+    direction TB
     L[load] --> H[hunt]
     H --> Q[check quotes]
     Q --> C[challenge]
