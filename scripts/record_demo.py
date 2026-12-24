@@ -17,10 +17,9 @@ from pathlib import Path
 from rich.console import Console
 from rich.text import Text
 
-WIDTH, HEIGHT = 92, 50
+WIDTH, HEIGHT = 60, 50  # narrow, so that a phone can show it
 ANSWERS = [b"a\n", b"a\n", b"r\n"]  # approve, approve, reject
 SCENE = 5.5  # seconds for each part
-ROWS = 23
 
 
 def run() -> str:
@@ -66,16 +65,17 @@ def scenes(kept: list[str]) -> list[list[str]]:
 
 
 def picture(parts: list[list[str]]) -> str:
-    parts = [part[:ROWS] for part in parts]  # of the report, only the first lines
+    rows = max(len(part) for part in parts[:-1])
+    parts = [part[:rows] for part in parts]  # of the report, only the first lines
     drawings = []
     for number, part in enumerate(parts):
         console = Console(record=True, width=WIDTH, file=io.StringIO(), force_terminal=True)
-        for line in part + [""] * (ROWS - len(part)):
+        for line in part + [""] * (rows - len(part)):
             console.print(Text.from_ansi(line), soft_wrap=True)
         svg = console.export_svg(title="specradar demo", unique_id=f"part{number}")
         # The fonts that Rich links to would be loaded from another server.
         drawings.append(re.sub(r"@font-face \{.*?\}", "", svg, flags=re.DOTALL))
-    size = re.search(r'viewBox="([^"]+)"', drawings[0])
+    size = re.search(r'viewBox="0 0 (\S+) [^"]+"', drawings[0])
     assert size
     total, share = SCENE * len(parts), 100 / len(parts)
     style = (
@@ -89,7 +89,7 @@ def picture(parts: list[list[str]]) -> str:
         for number, drawing in enumerate(drawings)
     )
     return (
-        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{size[1]}">'
+        f'<svg xmlns="http://www.w3.org/2000/svg" {size[0]} width="{size[1]}">'
         f"<title>A recorded run of specradar demo</title><style>{style}</style>{groups}</svg>\n"
     )
 
