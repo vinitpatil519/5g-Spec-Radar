@@ -122,10 +122,11 @@ async function startRadar(): Promise<void> {
     if (roomy && radar.dive < 0.4) stretch(x, y);
   };
   const [hint, allOn] = [get("hint"), get("allon")];
-  hint.textContent = matchMedia("(pointer: coarse)").matches ? "Swipe to turn it. Tap a dot or an antenna." : "Drag to turn it. Click its antennas to switch them off.";
+  const first = matchMedia("(pointer: coarse)").matches ? "Swipe to turn it. Tap a dot or an antenna." : "Drag to turn it. Click its antennas to switch them off.";
+  hint.textContent = first;
   radar.onArray = (on) => {
     // The fields of all antennas add up, and a field gets weaker with the distance. So half of them reach half as far.
-    hint.textContent = on ? `${on} of 64 antennas on. The beam reaches ${Math.round((on / 64) * 100)}% as far.` : "All antennas are off, so there is no beam.";
+    hint.textContent = on === 64 ? first : on ? `${on} of 64 antennas on. The beam reaches ${Math.round((on / 64) * 100)}% as far.` : "All antennas are off, so there is no beam.";
     allOn.hidden = on === 64;
   };
   allOn.onclick = () => radar.allOn();

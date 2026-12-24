@@ -108,6 +108,7 @@ export class Radar {
   private fingers = new Map<number, Vector2>();
   private travel = 0;
   private paint?: boolean;
+  private kept: boolean[] = []; // the antennas before this touch
   private ray = new Ray();
   private ball = new Sphere(new Vector3(), 1);
   private floor = new Plane(new Vector3(0, 1, 0), -GROUND);
@@ -173,8 +174,8 @@ export class Radar {
       event.preventDefault();
       this.zoomBy(Math.exp(-event.deltaY * 0.01));
     }, { passive: false });
-    // Phones that ask for permission first are left alone.
-    if (!calm && matchMedia("(pointer: coarse)").matches && !("requestPermission" in DeviceOrientationEvent))
+    // Phones without this sensor, or that ask for permission first, are left alone.
+    if (!calm && matchMedia("(pointer: coarse)").matches && "DeviceOrientationEvent" in window && !("requestPermission" in DeviceOrientationEvent))
       addEventListener("deviceorientation", (event) => {
         const { beta, gamma } = event as DeviceOrientationEvent;
         if (beta === null || gamma === null) return;
@@ -198,6 +199,7 @@ export class Radar {
     this.quiet = performance.now() + 9000;
     const tile = this.tileUnderPointer();
     this.paint = tile < 0 || this.fingers.size > 1 ? undefined : !this.device.on[tile];
+    this.kept = [...this.device.on];
   };
 
   private move = (event: PointerEvent): void => {
@@ -231,7 +233,8 @@ export class Radar {
 
   private up = (event: PointerEvent): void => {
     if (!this.fingers.delete(event.pointerId)) return;
-    if (event.type === "pointerup" && this.travel < TAP) this.tap(event.pointerType === "touch" ? 56 : 40);
+    if (event.type === "pointercancel") this.kept.forEach((on, tile) => this.switchTile(tile, on)); // the finger scrolled the page
+    else if (this.travel < TAP) this.tap(event.pointerType === "touch" ? 56 : 40);
     if (event.timeStamp - this.touched > 60) this.spin = 0; // it was held still before it was let go
     this.paint = undefined;
     this.changed();
@@ -453,7 +456,6 @@ export class Radar {
     this.onAim({ index: found, x: ((this.spot.x + 1) / 2) * this.size.x, y: ((1 - this.spot.y) / 2) * this.size.y });
     this.canvas.style.cursor = this.fingers.size ? "grabbing" : this.device.hover >= 0 || this.target >= 0 ? "pointer" : "grab";
   }
-
 
   private moveCamera(seconds: number): void {
     const free = this.fingers.size === 0;
