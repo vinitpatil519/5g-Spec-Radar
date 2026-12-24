@@ -34,7 +34,7 @@ Errors start with not_found, bad_input or source_unavailable. An empty list alwa
 
 load, hunt, check quotes, challenge, check history, human review, report.
 
-- The model proposes a gap (no rule for a case) or a fork (two readings), always with a quote.
+- The model proposes a gap (no answer for a case) or a fork (two answers: two readings of one rule, or two rules that contradict each other), always with a quote.
 - Code drops every finding whose quote is not in the clause word for word.
 - A second step tries to disprove each finding with other clauses.
 - Only after the findings are saved may the agent look at later corrections.
@@ -43,7 +43,7 @@ load, hunt, check quotes, challenge, check history, human review, report.
 
 ## Measured without a model
 
-- {flagged} places flagged in {versions} versions of TS 38.331 ({firstDay} to {lastDay}). Claude, an AI model, read the text around each one and judged {real} to be real mistakes. A person has not confirmed that yet.
+- {flagged} places flagged in {versions} versions of TS 38.331 ({firstDay} to {lastDay}). Claude, an AI model, read the text around each one and judged {real} to be real mistakes. It judged {judged} places twice, the second time blind, and both rounds agree on {agreed}. A person has not confirmed that yet.
 - 3GPP removed {fixed} of the {real} in a later version. {open} are still in the newest version of their release.
 - Most are wrong names. None looks like a security problem.
 

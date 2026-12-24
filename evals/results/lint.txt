@@ -1,6 +1,7 @@
 check              flagged   real  removed later  still there
-undefined_name         137    133             83           50
+undefined_name         137    131             82           49
 undefined_clause         4      4              2            2
-orphan_else              3      3              2            1
-all                    144    140             87           53
-written to evals/results/lint_history.csv
+orphan_else              2      2              1            1
+all                    143    137             85           52
+judged twice, the second time blind: 136 of 144 verdicts agree
+37 versions, written to evals/results/lint_history.csv

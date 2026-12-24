@@ -24,7 +24,7 @@ DATA = Path(os.environ.get("SPECRADAR_DATA", "data"))
 Side = Literal["old", "new"]
 Kind = Literal["text", "rule", "note", "asn1", "table"]
 
-_MARKER = re.compile(r"\s*(\d)>\s*")
+_MARKER = re.compile(r"\s*(\d+)>\s*")
 _PART = r"\d+(?:[a-z]+\d*)?"  # one step of a clause number: "13", "12a" or "13b1"
 NUMBER = rf"{_PART}(?:\.{_PART})+"
 _NUMBERED = re.compile(rf"({_PART}(?:\.{_PART})*|[A-Z](?:\.{_PART})+)\s+(\S.*)", re.DOTALL)

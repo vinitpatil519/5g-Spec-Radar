@@ -35,7 +35,7 @@ for number, clause in clauses.items():
     for offset, line in enumerate(lines):
         total += 1
         shown = export[start + offset]
-        marker = re.match(r"(\d)>", shown)
+        marker = re.match(r"(\d+)>", shown)
         depth_ok = marker is None or int(marker[1]) == line.depth
         if shown != squash(line.text) or not depth_ok:
             wrong += 1

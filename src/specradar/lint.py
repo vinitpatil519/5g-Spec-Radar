@@ -265,9 +265,8 @@ def print_history(fates: list[Fate]) -> None:
     for fate in fates:
         by_defect[fate.kind, fate.name or fate.clause].append(fate)
     with LABELS.open() as handle:
-        verdicts = {
-            (r["kind"], r["name"] or r["clause"]): r["verdict"] for r in csv.DictReader(handle)
-        }
+        labels = list(csv.DictReader(handle))
+    verdicts = {(r["kind"], r["name"] or r["clause"]): r["verdict"] for r in labels}
     print(f"{'check':<18}{'flagged':>8}{'real':>7}{'removed later':>15}{'still there':>13}")
     total = [0, 0, 0, 0]
     for kind in ("undefined_name", "undefined_clause", "orphan_else"):
@@ -279,7 +278,9 @@ def print_history(fates: list[Fate]) -> None:
         print("{:<18}{:>8}{:>7}{:>15}{:>13}".format(kind, *row))
     print("{:<18}{:>8}{:>7}{:>15}{:>13}".format("all", *total))
     if unchecked := by_defect.keys() - verdicts.keys():
-        print(f"not checked by hand yet: {len(unchecked)}")
+        print(f"not judged yet: {len(unchecked)}")
+    same = sum(r["first"] == r["second"] for r in labels)
+    print(f"judged twice, the second time blind: {same} of {len(labels)} verdicts agree")
 
 
 def main() -> None:

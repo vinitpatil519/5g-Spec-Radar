@@ -11,6 +11,7 @@ import re
 import shutil
 import zipfile
 from collections import defaultdict
+from importlib import metadata
 from importlib.util import find_spec
 from pathlib import Path
 from typing import Any
@@ -19,6 +20,7 @@ from specradar.__main__ import demo_folder
 
 RESULTS = Path("evals/results")
 SITE = Path("site")
+RULER = f"\n\n{'-' * 78}\n\n"
 
 
 def rows(path: Path) -> list[dict[str, str]]:
@@ -106,7 +108,10 @@ def hidden() -> int:
 
 def facts() -> dict[str, Any]:
     found = mistakes()
-    flagged = len(rows(Path("evals/lint_labels.csv")))
+    labels = rows(Path("evals/lint_labels.csv"))
+    flagged = len(
+        {(r["kind"], r["name"] or r["clause"]) for r in rows(RESULTS / "lint_history.csv")}
+    )
     fixed = sum(m["fixed"] != "" for m in found)
     cases = rows(Path("evals/final_test.csv"))
     versions = rows(RESULTS / "versions.csv")
@@ -114,6 +119,8 @@ def facts() -> dict[str, Any]:
         "mistakes": found,
         "flagged": flagged,
         "real": len(found),
+        "judged": len(labels),
+        "agreed": sum(r["first"] == r["second"] for r in labels),
         "realShare": percent(len(found), flagged),
         "fixed": fixed,
         "fixedShare": percent(fixed, len(found)),
@@ -160,6 +167,14 @@ def main() -> None:
     assert typing_extensions and typing_extensions.origin
     files["typing_extensions.py"] = Path(typing_extensions.origin)
     pack(SITE / "public/engine/docx.zip", files)
+    # Licences of the Python parts. site/scripts/engine.mjs adds the others and publishes them.
+    texts = [
+        f"{name}\n\n{file.read_text()}"
+        for name in ("python-docx", "typing_extensions", "lxml")
+        for file in metadata.files(name) or []
+        if "licenses" in file.parts
+    ]
+    (data / "licenses.txt").write_text(RULER.join(texts))
     shutil.copy("evals/results/lint_history.csv", SITE / "public/mistakes.csv")
     print(f"{numbers['real']} mistakes, {numbers['fixed']} fixed, {numbers['versions']} versions")
 

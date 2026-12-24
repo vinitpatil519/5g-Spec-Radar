@@ -1,7 +1,5 @@
 kind,name,clause,first_seen,last_seen,removed_in,how,seen_on,removed_on,fix
 orphan_else,,5.7.12.3,16.1.0,16.1.0,16.2.0,reworded,2020-07-24,2020-10-07,
-orphan_else,,5.3.10.3,16.1.0,16.1.0,16.2.0,deleted,2020-07-24,2020-10-07,
-orphan_else,,5.3.10.3,16.1.0,16.1.0,16.2.0,reworded,2020-07-24,2020-10-07,
 orphan_else,,5.7.4.3,17.1.0,17.19.0,,,2022-07-19,,
 orphan_else,,5.7.4.3,17.1.0,17.19.0,,,2022-07-19,,
 orphan_else,,5.7.4.3,18.1.0,18.12.0,,,2024-04-01,,

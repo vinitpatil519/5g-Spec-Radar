@@ -5,7 +5,14 @@ import pytest
 from docx_builder import new_document, track
 
 from specradar import spec
-from specradar.spec import paragraph_text, parse, split_heading, version_code, version_name
+from specradar.spec import (
+    make_line,
+    paragraph_text,
+    parse,
+    split_heading,
+    version_code,
+    version_name,
+)
 
 
 @pytest.fixture
@@ -40,6 +47,11 @@ def test_nesting_follows_the_printed_marker(clauses):
         (3, "3> ring the bell."),
         (2, "continued without a marker"),
     ]
+
+
+def test_level_above_nine_is_read():  # TS 38.331 version 16.1.0 has a level 10
+    line = make_line("Normal", "10> ring the bell")
+    assert line and (line.kind, line.depth) == ("rule", 10)
 
 
 def test_text_is_indented_by_depth(clauses):

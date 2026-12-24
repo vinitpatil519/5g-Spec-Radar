@@ -35,7 +35,7 @@ For `hunt`, put `ANTHROPIC_API_KEY=...` into a `.env` file or into the environme
 
 ## The problem
 
-3GPP specifications tell phones and networks how to behave. Some rules say nothing about a case (a **gap**), or can be read in two ways (a **fork**). Then two products can both follow the text and still not work together.
+3GPP specifications tell phones and networks how to behave. Some rules give no answer for a case (a **gap**). Others give two (a **fork**): one sentence that can be read in two ways, or two rules that contradict each other. Then two products can both follow the text and still not work together.
 
 3GPP repairs such rules with **Change Requests**. Each one says what was wrong, why it matters and which clause it changes. That is an answer key written by experts, and SpecRadar uses it in two ways: as evidence for a finding, and as the test for the whole system.
 
@@ -82,18 +82,20 @@ Every number below is written by a command in this repository. Ranges are 95% in
 
 | | Count | Share |
 |---|---|---|
-| Flagged places | 144 | |
-| Judged to be real mistakes | 140 | 97% (93% to 99%) |
-| Of those, removed by 3GPP later | 87 | 62% (54% to 70%) |
-| Of those, still in the newest version of their release | 53 | |
+| Flagged places | 143 | |
+| Judged to be real mistakes | 137 | 96% (91% to 98%) |
+| Of those, removed by 3GPP later | 85 | 62% (54% to 70%) |
+| Of those, still in the newest version of their release | 52 | |
 
-Claude, an AI model, made these judgements by reading the text around each place. **No person has confirmed them yet.** They are in [`evals/lint_labels.csv`](evals/lint_labels.csv), so anybody can check them.
+Claude, an AI model, made these judgements. It judged 144 places twice, the second time without seeing its first verdicts. The two rounds agree on 136. For the other 8, the Word files and later versions decided, and three places came off the list of real mistakes. One of them was our own error: the parser did not read nesting level 10. Now it does, so 143 places are left.
+
+**No person has confirmed the verdicts yet.** Both rounds are in [`evals/lint_labels.csv`](evals/lint_labels.csv), so anybody can check them.
 
 These checks find slips, not unclear rules. They catch only **1 of 37** real corrections in the final test (3%, range 0% to 14%). That gap is the reason for the agent.
 
 ### With the agent
 
-**Not measured yet.** The test is ready, and it was fixed before any run:
+**Not measured yet.** The test and the prompts are ready, and they were fixed before any run:
 
 - The final test has 37 of the 46 corrections of TS 38.331 that 3GPP approved after the model's training data ends. The other 9 are excluded, each [with a reason](evals/final_test.csv).
 - It compares one plain prompt, plain retrieval, the full agent, and the agent without the challenge step. Each runs three times.
@@ -150,6 +152,7 @@ Errors start with `not_found`, `bad_input` or `source_unavailable`. An empty lis
 
 ## Limits
 
+- The checks without a model were developed on these same 37 versions. Expect more false alarms on other specifications.
 - One specification so far: TS 38.331, the radio protocol between phone and network. `check` also accepts others.
 - A clause without a correction can still be unclear. "No correction" does not prove a false alarm.
 - Findings about a current version are possible problems, not confirmed ones.
@@ -168,5 +171,9 @@ uv run ruff check . && uv run mypy
 uv run python -m specradar.evaluate score --check    # scores of the saved results
 uv run python scripts/site_data.py && cd site && npm ci && npm run dev
 ```
+
+## Licence
+
+[MIT](LICENSE) for everything in this repository. 3GPP specifications belong to 3GPP. The website also hands out parts made by others, such as Pyodide, three.js, GSAP and the fonts. Each keeps [its own licence](https://vinitpatil519.github.io/5g-Spec-Radar/licenses.txt).
 
 SpecRadar is a personal project and is not connected to 3GPP.

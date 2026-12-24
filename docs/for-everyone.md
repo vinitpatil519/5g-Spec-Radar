@@ -28,7 +28,7 @@ Step 4 has a catch. If the AI saw the corrections too early, it could simply cop
 
 ## What we know so far
 
-- Simple checks without AI found 140 mistakes in six years of the document, mostly misspelled names. 3GPP has removed 87 of them. An AI model judged which places are real mistakes, and no person has confirmed that yet.
+- Simple checks without AI found 137 mistakes in six years of the document, mostly misspelled names. 3GPP has removed 85 of them. An AI model judged twice which places are real mistakes, and no person has confirmed that yet.
 - These simple checks find almost none of the unclear rules: 1 of 37. For those you have to understand the text, and that is the job of the AI agent.
 - How well the agent does that is **not measured yet**. The exam is ready: 37 corrections that 3GPP approved after the AI model finished learning, so it cannot know them.
 
